@@ -92,6 +92,7 @@ a.plain{color:var(--ink);font-weight:700}
 <script src="../shared/card.js"></script>
 <script src="../shared/api.js"></script>
 <script src="../shared/wa.js"></script>
+<script src="../shared/quien.js"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -99,6 +100,7 @@ a.plain{color:var(--ink);font-weight:700}
   const code = (location.hash.toUpperCase().match(/[A-Z0-9]{6}/) || [])[0] || '';
   const views = ['load', 'login', 'none', 'err', 'main'];
   let card = null, busy = false, last = null, undoTimer = null, pop = -1;
+  let role = '', team = [], actor = null, byName = '';   // en la tablet del mostrador: quién hizo el último canje
 
   const show = id => views.forEach(v => { $(v).hidden = v !== id; });
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -118,7 +120,7 @@ a.plain{color:var(--ink);font-weight:700}
       <h1>${esc(card.name)}</h1>
       <p class="count"><b>${left}</b><span>de ${card.total} licuados le quedan</span></p>
       ${CB.stamps(card.total, card.used, card.log)}
-      ${last ? `<div class="done" role="status"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="none" stroke="#fff" stroke-width="3"/><path d="M14 25l7 7 14-15" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Licuado entregado</b><span>Le quedan ${left}. Para el próximo cliente, escaneá su QR.</span></div></div>` : ''}
+      ${last ? `<div class="done" role="status"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="none" stroke="#fff" stroke-width="3"/><path d="M14 25l7 7 14-15" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Licuado entregado${byName ? ' por ' + esc(byName) : ''}</b><span>Le quedan ${left}. Para el próximo cliente, escaneá su QR.</span></div></div>` : ''}
       ${exp ? `<p class="warn">Esta tarjeta venció el ${esc(CB.fmtDate(card.valid))}.</p>` : ''}
       ${left === 0 ? '<p class="warn">No le quedan licuados. Ofrecele una tarjeta nueva.</p>' : ''}
       <div class="stack">
@@ -134,18 +136,29 @@ a.plain{color:var(--ink);font-weight:700}
   async function burn() {
     if (busy) return;
     busy = true; const b = $('burn'); b.disabled = true; b.textContent = 'Quemando…';
+    const nonce = CBAPI.nonce();
     try {
-      const r = await CBAPI.call('burn', { code, nonce: CBAPI.nonce() });
-      pop = r.card.used - 1; card = r.card; last = Date.now();
-      if (navigator.vibrate) navigator.vibrate(60);
+      let a;
+      const r = role === 'counter'
+        ? await CBQuien.run(team, '¿Quién le entrega el licuado a ' + CBWA.first(card.name) + '?', x => { a = x; return CBAPI.call('burn', { code, nonce }, x); })
+        : await CBAPI.call('burn', { code, nonce });
+      if (r) {
+        pop = r.card.used - 1; card = r.card; last = Date.now();
+        actor = a || null; byName = role === 'counter' ? r.who : '';
+        if (navigator.vibrate) navigator.vibrate(60);
+      }
     } catch (e) { alertMsg(e); }
     busy = false; render();
   }
   async function undo() {
     if (busy) return;
     busy = true; $('undo').disabled = true; $('undo').textContent = 'Deshaciendo…';
-    try { const r = await CBAPI.call('undo', { code }); card = r.card; last = null; }
-    catch (e) { alertMsg(e); }
+    try {
+      const r = role === 'counter' && !actor
+        ? await CBQuien.run(team, '¿Quién deshace el canje?', x => CBAPI.call('undo', { code }, x))
+        : await CBAPI.call('undo', { code }, actor || undefined);
+      if (r) { card = r.card; last = null; byName = ''; }
+    } catch (e) { alertMsg(e); }
     busy = false; render();
   }
   function alertMsg(e) {
@@ -160,7 +173,11 @@ a.plain{color:var(--ink);font-weight:700}
     if (!CBAPI.pin.get()) { show('login'); return; }
     if (!code) { show('none'); return; }
     show('load');
-    try { card = (await CBAPI.call('card', { code })).card; who(); render(); show('main'); }
+    try {
+      const r = await CBAPI.call('card', { code });
+      card = r.card; role = r.role || ''; team = r.team || [];
+      who(); render(); show('main');
+    }
     catch (e) {
       if (e.pin) { CBAPI.pin.clear(); who(); $('loginMsg').textContent = e.message; show('login'); }
       else fail(e.message);

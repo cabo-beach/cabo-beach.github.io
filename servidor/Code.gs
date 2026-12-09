@@ -10,9 +10,10 @@
  *
  * La planilla es la base de datos: cada fila de "Tarjetas" es un cliente y cada fila de
  * "Canjes" es un licuado entregado. En "Equipo" cada persona tiene su PIN: así queda
- * registrado quién vendió y quién quemó cada licuado.
+ * registrado quién vendió y quién quemó cada licuado. Un PIN con rol "Mostrador" es para la
+ * tablet compartida: solo mira, y para quemar o vender cada uno elige su nombre y pone su PIN.
  */
-const VERSION = 2;
+const VERSION = 3;
 const HOJA_T = 'Tarjetas', HOJA_C = 'Canjes', HOJA_A = 'Ajustes', HOJA_E = 'Equipo';
 const COLS = ['Código', 'Nombre', 'WhatsApp', 'Pago', 'Precio', 'Licuados', 'Usados', 'Quedan', 'Vendida', 'Vence', 'Temporada', 'Canjes', 'Vendió'];
 const COL_TEXTO = [1, 2, 3, 4, 10, 11, 12, 13];   // columnas guardadas como texto (el WhatsApp con + no se rompe)
@@ -30,7 +31,7 @@ function doPost(e) {
 function salida_(p) {
   let r;
   try { r = Object.assign({ ok: true, v: VERSION }, ruta_(p)); }
-  catch (err) { r = { ok: false, v: VERSION, error: String((err && err.message) || err) }; }
+  catch (err) { r = { ok: false, v: VERSION, error: String((err && err.message) || err), auth: !!(err && err.auth) }; }
   return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -43,10 +44,17 @@ function ruta_(p) {
     return { card: publica_(f.c) };
   }
   const cfg = ajustes_();
-  const u = quien_(p.pin, cfg);
+  const u = quien_(p.pin, cfg, p.as);
   const rol = u.role;
   const nombre = (u.name || String(p.by || '').trim() || (rol === 'owner' ? 'Dueño' : 'Equipo')).slice(0, 30);
-  return Object.assign({ role: rol, who: nombre }, accion_(accion, p, rol, nombre, cfg));
+  if (rol === 'counter' && ['login', 'list', 'card'].indexOf(accion) < 0) {
+    throw new Error('En el mostrador, cada uno elige su nombre y pone su clave.');
+  }
+  if (accion === 'login') formatos_();
+  const r = Object.assign({ role: rol, who: nombre }, accion_(accion, p, rol, nombre, cfg));
+  if (rol === 'counter') r.team = equipoPublico_(cfg);              // nombres para el "¿Quién sos?" de la tablet
+  if (p.as && r.card) { delete r.card.price; delete r.card.pay; delete r.card.by; }   // en la tablet no se ve la plata
+  return r;
 }
 function accion_(accion, p, rol, nombre, cfg) {
   switch (accion) {
@@ -69,29 +77,47 @@ function accion_(accion, p, rol, nombre, cfg) {
 }
 
 /* ---------- PIN: cada persona del equipo tiene el suyo ---------- */
-function quien_(pin, cfg) {
+// "como": en la tablet, el nombre que eligió la persona; el PIN tiene que ser de ese nombre.
+function quien_(pin, cfg, como) {
   const cache = CacheService.getScriptCache();
   const fallos = Number(cache.get('fallos') || 0);
-  if (fallos >= MAX_FALLOS_PIN) throw new Error('Demasiados PIN incorrectos. Esperá 10 minutos.');
+  if (fallos >= MAX_FALLOS_PIN) throw errAuth_('Demasiados PIN incorrectos. Esperá 10 minutos.');
   pin = String(pin || '').trim();
   const u = pin && equipo_(cfg).find(x => mismoPin_(x.pin, pin));
-  if (u) return u;
-  cache.put('fallos', String(fallos + 1), 600);
-  throw new Error(pin ? 'PIN incorrecto.' : 'Falta el PIN.');
+  if (!u) {
+    cache.put('fallos', String(fallos + 1), 600);
+    throw errAuth_(pin ? 'PIN incorrecto.' : 'Falta el PIN.');
+  }
+  if (como && normNombre_(como) !== normNombre_(u.name)) throw errAuth_('Ese PIN no es de ' + String(como).slice(0, 30) + '.');
+  return u;
+}
+function rolDe_(v) { v = String(v || ''); return /due/i.test(v) ? 'owner' : /mostr/i.test(v) ? 'counter' : 'staff'; }
+function errAuth_(m) { const e = new Error(m); e.auth = true; return e; }
+function normNombre_(s) { return String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function equipoPublico_(cfg) {
+  return equipo_(cfg).filter(x => x.role !== 'counter').map(x => ({ name: x.name, len: Math.max(4, String(x.pin).length) }));
+}
+// La columna PIN como texto, así un PIN que empieza con 0 no pierde el cero (una vez cada 6 horas).
+function formatos_() {
+  const cache = CacheService.getScriptCache();
+  if (cache.get('fmt')) return;
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HOJA_E);
+  if (sh) sh.getRange(1, 2, sh.getMaxRows(), 1).setNumberFormat('@');
+  cache.put('fmt', '1', 21600);
 }
 // "0123" y 123 son el mismo PIN (Sheets a veces le saca el cero de adelante)
 function mismoPin_(a, b) {
   a = String(a).trim(); b = String(b).trim();
   return a === b || (/^\d+$/.test(a) && /^\d+$/.test(b) && Number(a) === Number(b));
 }
-// Hoja "Equipo": Nombre | PIN | Rol (Dueño o Empleado). Sin esa hoja, los PIN viejos de "Ajustes".
+// Hoja "Equipo": Nombre | PIN | Rol (Dueño, Empleado o Mostrador). Sin esa hoja, los PIN viejos de "Ajustes".
 function equipo_(cfg) {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HOJA_E);
   if (!sh) {
     return [{ name: '', pin: cfg.pinOwner, role: 'owner' }, { name: '', pin: cfg.pinStaff, role: 'staff' }].filter(x => x.pin);
   }
   return sh.getDataRange().getValues().slice(1)
-    .map(r => ({ name: String(r[0] || '').trim(), pin: String(r[1] || '').trim(), role: /due/i.test(String(r[2] || '')) ? 'owner' : 'staff' }))
+    .map(r => ({ name: String(r[0] || '').trim(), pin: String(r[1] || '').trim(), role: rolDe_(r[2]) }))
     .filter(x => x.name && x.pin);
 }
 
@@ -334,6 +360,6 @@ function setup() {
     if ([HOJA_T, HOJA_C, HOJA_A, HOJA_E].indexOf(sh.getName()) < 0 && sh.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(sh);
   });
   ss.setActiveSheet(t);
-  const gente = equipo_(ajustes_()).map(x => x.name + ' (' + (x.role === 'owner' ? 'dueño' : 'empleado') + '): ' + x.pin);
+  const gente = equipo_(ajustes_()).map(x => x.name + ' (' + ({ owner: 'dueño', counter: 'mostrador' }[x.role] || 'empleado') + '): ' + x.pin);
   Logger.log('Listo. ' + filas_().length + ' tarjetas. Equipo → ' + gente.join(' · '));
 }

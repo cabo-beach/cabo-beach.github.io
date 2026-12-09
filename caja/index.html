@@ -182,6 +182,7 @@ nav a[aria-current=page]{color:var(--ink);background:light-dark(#e6ddcc,#323a30)
 <script src="../shared/card.js"></script>
 <script src="../shared/api.js"></script>
 <script src="../shared/wa.js"></script>
+<script src="../shared/quien.js"></script>
 <script>
 {
   const PAYS = ['Efectivo', 'Transferencia', 'Mercado Pago', 'Tarjeta'];
@@ -194,7 +195,11 @@ nav a[aria-current=page]{color:var(--ink);background:light-dark(#e6ddcc,#323a30)
   const expired = c => c.valid && c.valid < todayISO();
 
   let cfg = { price: 60000, ref: 80000, total: 10, valid: '2027-03-31', season: '2026' };
-  let role = null;
+  let role = null, team = [];
+  /* En la tablet del mostrador (PIN de Mostrador) cada acción pide nombre + PIN de quien la hace.
+     fn recibe ese actor (o nada en un celu personal) y hace la llamada. Devuelve null si cancelan. */
+  function act(title, fn) { return role === 'counter' ? CBQuien.run(team, title, fn) : fn(undefined); }
+  const por = r => role === 'counter' && r && r.who ? ' por ' + r.who : '';
   const cards = new Map();
   let selCode = null, pay = PAYS[0], undoFn = null, toastTimer = null, popIndex = -1, busy = false;
 
@@ -262,8 +267,10 @@ nav a[aria-current=page]{color:var(--ink);background:light-dark(#e6ddcc,#323a30)
     const code = f.dataset.phoneForm, phone = f.querySelector('input').value.trim().slice(0, 30);
     f.querySelector('button').disabled = true;
     try {
-      put((await CBAPI.call('phone', { code, phone })).card);
-      toast('Número guardado.'); renderAll();
+      const r = await act('¿Quién cambia el número?', a => CBAPI.call('phone', { code, phone }, a));
+      if (!r) { f.querySelector('button').disabled = false; return; }
+      put(r.card);
+      toast('Número guardado' + por(r) + '.'); renderAll();
       if ($('sold').dataset.code === code) showSold(cards.get(code));
     } catch (err) { apiError(err); f.querySelector('button').disabled = false; }
   });
@@ -302,16 +309,22 @@ nav a[aria-current=page]{color:var(--ink);background:light-dark(#e6ddcc,#323a30)
   async function burn(code) {
     const c = cards.get(code); if (!c || left(c) === 0 || busy) return;
     busy = true; $('burn').disabled = true; $('burn').textContent = 'Quemando…';
+    const nonce = CBAPI.nonce();
+    let actor;
     try {
-      const r = await CBAPI.call('burn', { code, nonce: CBAPI.nonce() });
-      popIndex = r.card.used - 1; put(r.card); setStatus('En línea', true);
-      toast(`Licuado quemado a ${CBWA.first(c.name)}. Quedan ${left(r.card)}.`, () => unburn(code));
+      const r = await act('¿Quién le entrega el licuado a ' + CBWA.first(c.name) + '?', a => { actor = a; return CBAPI.call('burn', { code, nonce }, a); });
+      if (r) {
+        popIndex = r.card.used - 1; put(r.card); setStatus((role === 'counter' ? CBAPI.who.get() || 'Mostrador' : r.who || 'En línea') + ' · en línea', true);
+        toast(`Licuado quemado a ${CBWA.first(c.name)}${por(r)}. Quedan ${left(r.card)}.`, () => unburn(code, actor));
+      }
     } catch (e) { apiError(e); }
     busy = false; renderAll();
   }
-  async function unburn(code) {
-    try { put((await CBAPI.call('undo', { code })).card); toast('Canje deshecho.'); renderAll(); }
-    catch (e) { apiError(e); }
+  async function unburn(code, actor) {
+    try {
+      const r = actor ? await CBAPI.call('undo', { code }, actor) : await act('¿Quién deshace el canje?', a => CBAPI.call('undo', { code }, a));
+      if (r) { put(r.card); toast('Canje deshecho' + por(r) + '.'); renderAll(); }
+    } catch (e) { apiError(e); }
   }
   function itemHTML(c) {
     const pct = Math.round(c.used / c.total * 100);
@@ -461,7 +474,9 @@ nav a[aria-current=page]{color:var(--ink);background:light-dark(#e6ddcc,#323a30)
     if (!name) { $('sMsg').textContent = 'Poné el nombre del cliente.'; $('sName').focus(); return; }
     busy = true; $('sBtn').disabled = true; $('sMsg').textContent = 'Guardando en la planilla…';
     try {
-      const r = await CBAPI.call('sell', { name, phone: $('sPhone').value.trim(), pay, price: +$('sPrice').value, total: +$('sTotal').value });
+      const data = { name, phone: $('sPhone').value.trim(), pay, price: +$('sPrice').value, total: +$('sTotal').value, nonce: CBAPI.nonce() };
+      const r = await act('¿Quién vende la tarjeta a ' + CBWA.first(name) + '?', a => CBAPI.call('sell', data, a));
+      if (!r) { $('sMsg').textContent = ''; busy = false; $('sBtn').disabled = false; return; }
       put(r.card); $('sMsg').textContent = ''; $('sale').reset(); fillSale(); $('sPhoneHint').textContent = 'Con código de área, sin 0 ni 15 (igual los saco yo). Extranjeros: con + y código de país.';
       showSold(cards.get(r.card.code)); renderAll();
     } catch (err) { $('sMsg').textContent = err.message; if (err.pin) logout(err.message); }
@@ -520,7 +535,7 @@ nav a[aria-current=page]{color:var(--ink);background:light-dark(#e6ddcc,#323a30)
     if (!quiet) setStatus('Actualizando…', false);
     try {
       const r = await CBAPI.call('list');
-      role = r.role; cfg = r.config;
+      role = r.role; cfg = r.config; team = r.team || [];
       cards.clear(); r.cards.forEach(put);
       $('navCaja').hidden = role !== 'owner'; $('nav').classList.toggle('two', role !== 'owner');
       $('out').hidden = false;
