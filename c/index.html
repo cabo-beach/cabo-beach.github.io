@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#687369">
+<title>Abriendo la caja · Cabo Beach</title>
+<link rel="icon" href="../brand/sun.png">
+<style>
+/* Puente del QR a la caja: la cámara abre esto en el navegador y saltamos a la caja ahí mismo,
+   así no lo agarra la app de Claude (que no abre la caja desde un link). */
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#687369;color:#e0d3c3;font:17px/1.5 system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+img{width:72px;height:72px}
+h1{font-size:22px;margin:14px 0 6px;font-weight:700}
+p{margin:6px 0;opacity:.9}
+a{display:inline-block;margin-top:18px;background:#c4552f;color:#fff;text-decoration:none;font-weight:800;border-radius:14px;padding:14px 22px;min-height:48px;box-sizing:border-box}
+small{display:block;margin-top:18px;opacity:.75;font-size:14px;max-width:340px}
+</style>
+</head>
+<body>
+<main>
+  <img src="../brand/sun.png" alt="">
+  <h1>Abriendo la caja…</h1>
+  <p id="code"></p>
+  <a id="go" href="https://claude.ai/artifact/4kNoyBh72gCC6LG2kXYGUX">Abrir la caja</a>
+  <small>Esta página es para el personal de Cabo Beach. Si sos cliente, tu tarjeta está en el link que te mandamos por WhatsApp.</small>
+</main>
+<script>
+{
+  const CAJA = 'https://claude.ai/artifact/4kNoyBh72gCC6LG2kXYGUX';
+  const m = location.hash.toUpperCase().match(/[A-Z0-9]{6}/);
+  const url = CAJA + (m ? '#' + m[0] : '');
+  document.getElementById('go').href = url;
+  if (m) document.getElementById('code').textContent = 'Tarjeta ' + m[0];
+  location.replace(url);
+}
+</script>
+</body>
+</html>

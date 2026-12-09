@@ -113,10 +113,10 @@ window.CB = (function () {
       name: p.slice(4).join(' ')
     };
   }
-  /* El QR de la tarjeta abre la caja (privada, solo el dueño) con esa tarjeta elegida:
-     se escanea con la cámara común del celu. */
-  const CAJA_URL = 'https://claude.ai/artifact/4kNoyBh72gCC6LG2kXYGUX';
-  const qrText = code => CAJA_URL + '#' + code;
+  /* El QR de la tarjeta es un link a cabo-beach.github.io/c/#CODIGO: la cámara del celu lo abre en el
+     navegador y esa página salta a la caja (privada, solo el dueño) con la tarjeta elegida. */
+  const SCAN_URL = 'https://cabo-beach.github.io/c/';
+  const qrText = code => SCAN_URL + '#' + code;
 
   return { sun, front, stamps, qr, hash, parseHash, qrText, fmtDate, esc, SAGE, SAGE_D, CREAM };
 })();
