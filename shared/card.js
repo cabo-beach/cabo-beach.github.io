@@ -113,7 +113,10 @@ window.CB = (function () {
       name: p.slice(4).join(' ')
     };
   }
-  const qrText = code => 'CB:' + code;
+  /* El QR de la tarjeta abre la caja (privada, solo el dueño) con esa tarjeta elegida:
+     se escanea con la cámara común del celu. */
+  const CAJA_URL = 'https://claude.ai/artifact/4kNoyBh72gCC6LG2kXYGUX';
+  const qrText = code => CAJA_URL + '#' + code;
 
   return { sun, front, stamps, qr, hash, parseHash, qrText, fmtDate, esc, SAGE, SAGE_D, CREAM };
 })();
