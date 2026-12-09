@@ -5,11 +5,15 @@
  *   1) Ejecutá setup() una vez: arma las hojas, carga las tarjetas a importar y crea los PIN.
  *   2) Implementar → Nueva implementación → Aplicación web
  *      Ejecutar como: Yo · Quién tiene acceso: Cualquier usuario.
+ *   Para actualizar el código: pegalo, guardá y en Implementar → Administrar implementaciones
+ *   tocá el lápiz → Versión: Nueva versión → Implementar (la URL no cambia).
  *
  * La planilla es la base de datos: cada fila de "Tarjetas" es un cliente y cada fila de
- * "Canjes" es un licuado entregado. Los PIN se cambian en la hoja "Ajustes".
+ * "Canjes" es un licuado entregado. En "Equipo" cada persona tiene su PIN: así queda
+ * registrado quién vendió y quién quemó cada licuado.
  */
-const HOJA_T = 'Tarjetas', HOJA_C = 'Canjes', HOJA_A = 'Ajustes';
+const VERSION = 2;
+const HOJA_T = 'Tarjetas', HOJA_C = 'Canjes', HOJA_A = 'Ajustes', HOJA_E = 'Equipo';
 const COLS = ['Código', 'Nombre', 'WhatsApp', 'Pago', 'Precio', 'Licuados', 'Usados', 'Quedan', 'Vendida', 'Vence', 'Temporada', 'Canjes', 'Vendió'];
 const COL_TEXTO = [1, 2, 3, 4, 10, 11, 12, 13];   // columnas guardadas como texto (el WhatsApp con + no se rompe)
 const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -25,31 +29,37 @@ function doPost(e) {
 }
 function salida_(p) {
   let r;
-  try { r = Object.assign({ ok: true }, ruta_(p)); }
-  catch (err) { r = { ok: false, error: String((err && err.message) || err) }; }
+  try { r = Object.assign({ ok: true, v: VERSION }, ruta_(p)); }
+  catch (err) { r = { ok: false, v: VERSION, error: String((err && err.message) || err) }; }
   return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
 }
 
 function ruta_(p) {
   const accion = String(p.action || '');
+  if (accion === 'ping') return {};
   if (accion === 'get') {                                   // tarjeta del cliente: sin PIN, datos mínimos
     const f = buscar_(p.code);
     if (!f) throw new Error('Tarjeta no encontrada.');
     return { card: publica_(f.c) };
   }
   const cfg = ajustes_();
-  const rol = rol_(p.pin, cfg);
+  const u = quien_(p.pin, cfg);
+  const rol = u.role;
+  const nombre = (u.name || String(p.by || '').trim() || (rol === 'owner' ? 'Dueño' : 'Equipo')).slice(0, 30);
+  return Object.assign({ role: rol, who: nombre }, accion_(accion, p, rol, nombre, cfg));
+}
+function accion_(accion, p, rol, nombre, cfg) {
   switch (accion) {
-    case 'login': return { role: rol, config: cfgPublica_(cfg) };
-    case 'list': return { role: rol, config: cfgPublica_(cfg), cards: filas_().map(x => vista_(x.c, rol)) };
+    case 'login': return { config: cfgPublica_(cfg) };
+    case 'list': return { config: cfgPublica_(cfg), cards: filas_().map(x => vista_(x.c, rol)) };
     case 'card': {
       const f = buscar_(p.code);
       if (!f) throw new Error('No encontré la tarjeta ' + String(p.code || '') + '.');
       return { card: vista_(f.c, rol) };
     }
-    case 'burn': return conLock_(() => quemar_(p, rol));
-    case 'undo': return conLock_(() => deshacer_(p, rol));
-    case 'sell': return conLock_(() => vender_(p, rol, cfg));
+    case 'burn': return conLock_(() => quemar_(p, rol, nombre));
+    case 'undo': return conLock_(() => deshacer_(p, rol, nombre));
+    case 'sell': return conLock_(() => vender_(p, rol, cfg, nombre));
     case 'phone': return conLock_(() => telefono_(p, rol));
     case 'config':
       if (rol !== 'owner') throw new Error('Solo el dueño puede cambiar los ajustes.');
@@ -58,20 +68,35 @@ function ruta_(p) {
   throw new Error('Acción desconocida.');
 }
 
-/* ---------- PIN ---------- */
-function rol_(pin, cfg) {
+/* ---------- PIN: cada persona del equipo tiene el suyo ---------- */
+function quien_(pin, cfg) {
   const cache = CacheService.getScriptCache();
   const fallos = Number(cache.get('fallos') || 0);
   if (fallos >= MAX_FALLOS_PIN) throw new Error('Demasiados PIN incorrectos. Esperá 10 minutos.');
   pin = String(pin || '').trim();
-  if (pin && pin === cfg.pinOwner) return 'owner';
-  if (pin && pin === cfg.pinStaff) return 'staff';
+  const u = pin && equipo_(cfg).find(x => mismoPin_(x.pin, pin));
+  if (u) return u;
   cache.put('fallos', String(fallos + 1), 600);
   throw new Error(pin ? 'PIN incorrecto.' : 'Falta el PIN.');
 }
+// "0123" y 123 son el mismo PIN (Sheets a veces le saca el cero de adelante)
+function mismoPin_(a, b) {
+  a = String(a).trim(); b = String(b).trim();
+  return a === b || (/^\d+$/.test(a) && /^\d+$/.test(b) && Number(a) === Number(b));
+}
+// Hoja "Equipo": Nombre | PIN | Rol (Dueño o Empleado). Sin esa hoja, los PIN viejos de "Ajustes".
+function equipo_(cfg) {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HOJA_E);
+  if (!sh) {
+    return [{ name: '', pin: cfg.pinOwner, role: 'owner' }, { name: '', pin: cfg.pinStaff, role: 'staff' }].filter(x => x.pin);
+  }
+  return sh.getDataRange().getValues().slice(1)
+    .map(r => ({ name: String(r[0] || '').trim(), pin: String(r[1] || '').trim(), role: /due/i.test(String(r[2] || '')) ? 'owner' : 'staff' }))
+    .filter(x => x.name && x.pin);
+}
 
 /* ---------- acciones ---------- */
-function quemar_(p, rol) {
+function quemar_(p, rol, nombre) {
   const cache = CacheService.getScriptCache();
   const f = buscar_(p.code);
   if (!f) throw new Error('Tarjeta no encontrada.');
@@ -83,11 +108,11 @@ function quemar_(p, rol) {
   c.log.push(Date.now());
   escribir_(f.fila, c);
   if (nonce) cache.put(nonce, '1', 600);
-  registrar_(c, 'Canje', p.by);
+  registrar_(c, 'Canje', nombre);
   return { card: vista_(c, rol) };
 }
 
-function deshacer_(p, rol) {
+function deshacer_(p, rol, nombre) {
   const f = buscar_(p.code);
   if (!f) throw new Error('Tarjeta no encontrada.');
   const c = f.c;
@@ -99,11 +124,11 @@ function deshacer_(p, rol) {
   c.used -= 1;
   c.log.pop();
   escribir_(f.fila, c);
-  registrar_(c, 'Deshecho', p.by);
+  registrar_(c, 'Deshecho', nombre);
   return { card: vista_(c, rol) };
 }
 
-function vender_(p, rol, cfg) {
+function vender_(p, rol, cfg, quien) {
   const nombre = String(p.name || '').trim().slice(0, 60);
   if (!nombre) throw new Error('Falta el nombre del cliente.');
   const usados = new Set(filas_().map(x => x.c.code));
@@ -120,7 +145,7 @@ function vender_(p, rol, cfg) {
     price: isFinite(precio) && precio >= 0 ? precio : cfg.price,
     total: total >= 1 && total <= 30 ? total : cfg.total,
     used: 0, sold: Date.now(), valid: cfg.valid, season: cfg.season, log: [],
-    by: String(p.by || (rol === 'owner' ? 'Dueño' : 'Equipo')).slice(0, 30)
+    by: quien
   };
   agregar_(c);
   return { card: vista_(c, rol) };
@@ -257,19 +282,32 @@ function setup() {
   if (!a) {
     a = ss.insertSheet(HOJA_A);
     a.getRange(1, 1, a.getMaxRows(), 2).setNumberFormat('@');
-    const pin = n => { let s = ''; for (let i = 0; i < n; i++) s += Math.floor(Math.random() * 10); return s; };
-    a.getRange(1, 1, 8, 3).setValues([
+    a.getRange(1, 1, 6, 3).setValues([
       ['Clave', 'Valor', 'Para qué'],
       ['precio', '60000', 'Precio de la tarjeta para nuevas ventas'],
       ['referencia', '80000', 'Precio de 10 licuados sueltos (solo informativo)'],
       ['licuados', '10', 'Licuados por tarjeta'],
       ['vence', '2027-03-31', 'Vencimiento de las tarjetas nuevas (AAAA-MM-DD)'],
-      ['temporada', '2026', 'Temporada'],
-      ['pin_equipo', pin(4), 'PIN de los empleados: vender y quemar licuados. Cambialo cuando quieras.'],
-      ['pin_dueno', pin(6), 'PIN del dueño: además ve la plata y cambia ajustes. No lo compartas.']
+      ['temporada', '2026', 'Temporada']
     ]);
     a.getRange(1, 1, 1, 3).setFontWeight('bold');
     a.setFrozenRows(1);
+  }
+
+  // Equipo: una fila por persona con su PIN. Si había PIN viejos en Ajustes, arranca con esos.
+  let e = ss.getSheetByName(HOJA_E);
+  if (!e) {
+    const viejo = ajustes_();
+    const pin = n => { let s = String(1 + Math.floor(Math.random() * 9)); while (s.length < n) s += Math.floor(Math.random() * 10); return s; };
+    e = ss.insertSheet(HOJA_E);
+    e.getRange(1, 2, e.getMaxRows(), 1).setNumberFormat('@');
+    e.getRange(1, 1, 3, 3).setValues([
+      ['Nombre', 'PIN', 'Rol'],
+      ['Dueño', viejo.pinOwner || pin(6), 'Dueño'],
+      ['Empleado', viejo.pinStaff || pin(4), 'Empleado']
+    ]);
+    e.getRange(1, 1, 1, 3).setFontWeight('bold');
+    e.setFrozenRows(1);
   }
 
   // Tarjetas a importar: una hoja cuya celda A1 dice "importar" y cada fila tiene una tarjeta en JSON.
@@ -293,9 +331,9 @@ function setup() {
   });
   // Hojas vacías que vienen por defecto ("Hoja 1")
   ss.getSheets().forEach(sh => {
-    if ([HOJA_T, HOJA_C, HOJA_A].indexOf(sh.getName()) < 0 && sh.getLastRow() === 0 && ss.getSheets().length > 3) ss.deleteSheet(sh);
+    if ([HOJA_T, HOJA_C, HOJA_A, HOJA_E].indexOf(sh.getName()) < 0 && sh.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(sh);
   });
   ss.setActiveSheet(t);
-  const cfg = ajustes_();
-  Logger.log('Listo. ' + filas_().length + ' tarjetas. PIN equipo: ' + cfg.pinStaff + ' · PIN dueño: ' + cfg.pinOwner);
+  const gente = equipo_(ajustes_()).map(x => x.name + ' (' + (x.role === 'owner' ? 'dueño' : 'empleado') + '): ' + x.pin);
+  Logger.log('Listo. ' + filas_().length + ' tarjetas. Equipo → ' + gente.join(' · '));
 }

@@ -52,6 +52,18 @@ input,select{font:16px Nunito,system-ui,sans-serif;color:var(--ink);background:v
 .seg button[aria-pressed=true]{background:var(--sage);border-color:var(--sage);color:var(--cream)}
 .scan{position:relative;overflow:hidden}
 .scan input{position:absolute;inset:0;opacity:0;cursor:pointer}
+a.home{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;border-radius:10px;min-height:44px}
+a.home:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
+/* escáner en vivo: video a pantalla completa con un marco para apuntar */
+.cam{position:fixed;inset:0;z-index:20;background:#000;color:#fff;display:grid;grid-template-rows:1fr auto}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam .frame{position:absolute;left:50%;top:44%;width:min(68vw,68vh,340px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:24px;box-shadow:0 0 0 100vmax rgba(0,0,0,.5);border:3px solid rgba(255,255,255,.9)}
+.cam .frame.hit{border-color:#9fe39a;border-width:5px}
+.cam .cambar{position:relative;grid-row:2;display:grid;gap:10px;padding:16px max(4vw,16px) calc(18px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.75) 30%)}
+.cam .camMsg{margin:0;text-align:center;font-weight:800;font-size:18px;text-shadow:0 1px 3px rgba(0,0,0,.6);min-height:1.5em}
+.cam .row .btn{flex:1 1 120px}
+.cam .light{background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.5)}
+body.camOn{overflow:hidden}
 .hint{font-size:14px;color:var(--soft);margin:8px 0 0}
 .list{display:grid;gap:8px;margin-top:10px}
 .item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;text-align:left;width:100%;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink);font:inherit;cursor:pointer}
@@ -87,23 +99,22 @@ nav a[aria-current=page]{color:var(--ink);background:light-dark(#e6ddcc,#323a30)
 </style>
 </head>
 <body>
-<header><img src="../brand/sun.png" alt=""><img class="wordmark" src="../brand/logo.png" alt="Cabo Beach"><small><span class="dot" id="dot"></span><span id="status">Conectando…</span><button type="button" id="out" class="out" hidden>Salir</button></small></header>
+<header><a class="home" id="home" href="#canjear" aria-label="Cabo Beach: volver al inicio"><img src="../brand/sun.png" alt=""><img class="wordmark" src="../brand/logo.png" alt=""></a><small><span class="dot" id="dot"></span><span id="status">Conectando…</span><button type="button" id="out" class="out" hidden>Salir</button></small></header>
 <main>
   <section id="login" hidden>
     <h1>Entrar a la caja</h1>
     <form class="panel" id="loginForm" novalidate>
-      <label class="f">PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required></label>
-      <label class="f">Tu nombre<input id="who" autocomplete="off" maxlength="30" placeholder="Queda registrado en cada venta y canje"></label>
+      <label class="f">Tu PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required></label>
       <button class="btn big pri" id="loginBtn">Entrar</button>
       <p class="msg" id="loginMsg" role="alert"></p>
-      <p class="hint">Con el PIN del equipo podés vender y quemar licuados. Con el PIN del dueño además ves la caja y los ajustes.</p>
+      <p class="hint">Cada uno tiene su propio PIN: así queda anotado quién vendió y quién quemó cada licuado. Se pide una sola vez en este celu.</p>
     </form>
   </section>
 
   <section id="canjear" hidden>
     <h1>Canjear licuado</h1>
-    <label class="btn big sec scan">Escanear QR del cliente<input type="file" accept="image/*" capture="environment" id="scanInput" aria-label="Sacar foto al QR"></label>
-    <p class="hint" id="scanHint">Más rápido: escaneá el QR con la cámara del celu (fuera de esta app) y tocá el link. Este botón saca una foto y la lee acá.</p>
+    <button type="button" class="btn big sec" id="scanBtn"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>Escanear QR del cliente</button>
+    <p class="hint" id="scanHint">También sirve la cámara del celu, fuera de esta página: apuntás al QR, tocás el link y abre la tarjeta lista para quemar.</p>
     <label class="f" style="margin-top:16px">O buscá por nombre o código<input id="q" type="search" autocomplete="off" placeholder="Ej: Juan o K7Q2M4"></label>
     <div id="sel"></div>
     <div id="results" class="list"></div>
@@ -138,7 +149,7 @@ nav a[aria-current=page]{color:var(--ink);background:light-dark(#e6ddcc,#323a30)
       </form>
     </details>
     <details class="panel" open><summary>Planilla de Google</summary>
-      <p class="hint" style="margin-top:0">Todas las tarjetas y cada canje (con fecha y quién lo hizo) quedan en tu planilla. Ahí también cambiás los PIN, en la hoja Ajustes.</p>
+      <p class="hint" style="margin-top:0">Cada venta y cada canje se anota al instante en tu planilla, con fecha y quién lo hizo. En la hoja Equipo agregás gente o cambiás los PIN.</p>
       <a class="btn ghost" id="sheetLink" href="#" target="_blank" rel="noopener" hidden>Abrir la planilla</a>
     </details>
   </section>
@@ -149,6 +160,17 @@ nav a[aria-current=page]{color:var(--ink);background:light-dark(#e6ddcc,#323a30)
   <a href="#vender"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M12 9v6M9 12h6"/></svg>Vender</a>
   <a href="#caja" id="navCaja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Caja</a>
 </nav>
+<div class="cam" id="cam" hidden role="dialog" aria-modal="true" aria-label="Escanear QR del cliente">
+  <video id="camVideo" playsinline muted autoplay></video>
+  <div class="frame" id="camFrame" aria-hidden="true"></div>
+  <div class="cambar">
+    <p class="camMsg" id="camMsg" role="status">Apuntá al QR de la tarjeta</p>
+    <div class="row">
+      <label class="btn light scan">Sacar foto<input type="file" accept="image/*" capture="environment" id="scanInput" aria-label="Sacar una foto al QR"></label>
+      <button type="button" class="btn pri" id="camClose">Cerrar</button>
+    </div>
+  </div>
+</div>
 <div id="toast" hidden role="status"><span id="tMsg"></span><button id="tBtn">Deshacer</button></div>
 
 <script src="../config.js"></script>
@@ -195,6 +217,13 @@ nav a[aria-current=page]{color:var(--ink);background:light-dark(#e6ddcc,#323a30)
     if (cards.has(code)) select(code); else toast('No encontré la tarjeta ' + code + '.');
   }
   addEventListener('hashchange', route);
+  $('home').addEventListener('click', e => {
+    e.preventDefault();
+    if (!$('cam').hidden) closeCam();
+    selCode = null; $('q').value = '';
+    if (role) renderCanjear();
+    if (location.hash !== '#canjear') location.hash = 'canjear'; else route();
+  });
 
   /* ---------- helpers ---------- */
   function setStatus(t, on) { $('status').textContent = t; $('dot').classList.toggle('on', !!on); }
@@ -302,28 +331,99 @@ nav a[aria-current=page]{color:var(--ink);background:light-dark(#e6ddcc,#323a30)
   $('q').addEventListener('input', renderCanjear);
   document.addEventListener('click', e => { const b = e.target.closest('.item'); if (b) select(b.dataset.code); });
 
-  /* escaneo: foto de la cámara → jsQR */
+  /* ---------- escáner: cámara en vivo acá mismo (y foto como plan B) ---------- */
+  const cam = { stream: null, timer: 0, det: null, lastBad: '' };
+  const qcv = document.createElement('canvas'), qcx = qcv.getContext('2d', { willReadFrequently: true });
+  const camMsg = t => { $('camMsg').textContent = t; };
+  async function openCode(code) {
+    if (!cards.has(code)) {                       // vendida en otro celu: la traigo de la planilla
+      try { put((await CBAPI.call('card', { code })).card); }
+      catch (e) { if (e.pin) apiError(e); else toast(e.message); return; }
+    }
+    select(code);
+  }
+  function found(text) {
+    const code = parseScan(text);
+    if (!code) {
+      if (cam.lastBad !== text) { cam.lastBad = text; camMsg('Ese QR no es de una tarjeta Cabo Beach.'); }
+      return false;
+    }
+    $('camFrame').classList.add('hit');
+    if (navigator.vibrate) navigator.vibrate(60);
+    setTimeout(() => { closeCam(); openCode(code); }, 180);
+    return true;
+  }
+  async function openCam() {
+    cam.lastBad = ''; $('camFrame').classList.remove('hit');
+    $('cam').hidden = false; document.body.classList.add('camOn');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camMsg('Este navegador no deja usar la cámara acá. Tocá "Sacar foto".'); return; }
+    camMsg('Abriendo la cámara…');
+    try {
+      cam.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+    } catch (e) {
+      camMsg(e && e.name === 'NotAllowedError' ? 'Falta permiso para la cámara: habilitalo en el navegador o tocá "Sacar foto".' : 'No pude abrir la cámara. Tocá "Sacar foto".');
+      return;
+    }
+    if ($('cam').hidden) { stopStream(); return; }   // la cerraron mientras abría
+    const v = $('camVideo'); v.srcObject = cam.stream;
+    try { await v.play(); } catch (e) { /* autoplay: igual sigue */ }
+    camMsg('Apuntá al QR de la tarjeta');
+    cam.det = null;
+    if ('BarcodeDetector' in window) {
+      try { if ((await BarcodeDetector.getSupportedFormats()).includes('qr_code')) cam.det = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { cam.det = null; }
+    }
+    tick();
+  }
+  async function tick() {
+    if (!cam.stream) return;
+    const v = $('camVideo');
+    if (v.readyState >= 2 && v.videoWidth) {
+      let text = null;
+      try {
+        if (cam.det) { const r = await cam.det.detect(v); if (r.length) text = r[0].rawValue; }
+        else {
+          const s = Math.min(v.videoWidth, v.videoHeight), n = Math.min(s, 640);
+          qcv.width = qcv.height = n;
+          qcx.drawImage(v, (v.videoWidth - s) / 2, (v.videoHeight - s) / 2, s, s, 0, 0, n, n);
+          const r = jsQR(qcx.getImageData(0, 0, n, n).data, n, n, { inversionAttempts: 'dontInvert' });
+          if (r) text = r.data;
+        }
+      } catch (e) { cam.det = null; }
+      if (text && found(text)) return;
+    }
+    if (cam.stream) cam.timer = setTimeout(tick, cam.det ? 120 : 40);
+  }
+  function stopStream() {
+    clearTimeout(cam.timer);
+    if (cam.stream) cam.stream.getTracks().forEach(t => t.stop());
+    cam.stream = null; $('camVideo').srcObject = null;
+  }
+  function closeCam() { stopStream(); $('cam').hidden = true; document.body.classList.remove('camOn'); }
+  $('scanBtn').onclick = openCam;
+  $('camClose').onclick = closeCam;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('cam').hidden) closeCam(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !$('cam').hidden) closeCam(); });
+
+  /* plan B: sacar una foto al QR y leerla */
   $('scanInput').addEventListener('change', async e => {
     const file = e.target.files[0]; e.target.value = ''; if (!file) return;
-    $('scanHint').textContent = 'Leyendo el QR…';
+    stopStream(); camMsg('Leyendo el QR…');
     try {
       const url = URL.createObjectURL(file);
       const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
-      let found = null;
+      let text = null;
       for (const max of [1000, 1600, 700]) {
         const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
         const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
         const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
         const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0, w, h);
         const r = jsQR(cx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'attemptBoth' });
-        if (r) { found = r.data; break; }
+        if (r) { text = r.data; break; }
       }
       URL.revokeObjectURL(url);
-      const code = parseScan(found);
-      if (!found) $('scanHint').textContent = 'No encontré un QR en la foto. Acercate un poco más y probá de nuevo, o buscá por nombre.';
-      else if (!code || !cards.has(code)) $('scanHint').textContent = 'Ese QR no es de una tarjeta Cabo Beach registrada.';
-      else { $('scanHint').textContent = 'Listo. Tarjeta encontrada.'; select(code); }
-    } catch (err) { $('scanHint').textContent = 'No pude abrir la foto. Probá de nuevo.'; }
+      if (!text) camMsg('No encontré un QR en la foto. Acercate un poco más y probá de nuevo.');
+      else if (!found(text)) camMsg('Ese QR no es de una tarjeta Cabo Beach.');
+    } catch (err) { camMsg('No pude abrir la foto. Probá de nuevo.'); }
   });
 
   /* ---------- vender ---------- */
@@ -407,7 +507,7 @@ nav a[aria-current=page]{color:var(--ink);background:light-dark(#e6ddcc,#323a30)
       cards.clear(); r.cards.forEach(put);
       $('navCaja').hidden = role !== 'owner'; $('nav').classList.toggle('two', role !== 'owner');
       $('out').hidden = false;
-      setStatus((CBAPI.who.get() || (role === 'owner' ? 'Dueño' : 'Equipo')) + ' · en línea', true);
+      setStatus((r.who || CBAPI.who.get() || (role === 'owner' ? 'Dueño' : 'Equipo')) + ' · en línea', true);
       fillCfg(); if (!$('sName').value) fillSale(); renderAll(); route(); openPending();
       return true;
     } catch (e) {
@@ -419,7 +519,7 @@ nav a[aria-current=page]{color:var(--ink);background:light-dark(#e6ddcc,#323a30)
   }
   function logout(msg) {
     CBAPI.pin.clear(); role = null; cards.clear(); selCode = null;
-    $('out').hidden = true; $('who').value = CBAPI.who.get(); $('loginMsg').textContent = msg || '';
+    $('out').hidden = true; $('loginMsg').textContent = msg || '';
     setStatus('Sin entrar', false); route();
   }
   $('out').onclick = () => logout('');
@@ -428,7 +528,7 @@ nav a[aria-current=page]{color:var(--ink);background:light-dark(#e6ddcc,#323a30)
     const pin = $('pin').value.trim();
     if (!pin) { $('loginMsg').textContent = 'Poné el PIN.'; return; }
     $('loginBtn').disabled = true; $('loginMsg').textContent = '';
-    CBAPI.pin.set(pin); CBAPI.who.set($('who').value.trim().slice(0, 30));
+    CBAPI.pin.set(pin);
     if (await refresh()) $('pin').value = '';
     $('loginBtn').disabled = false;
   });

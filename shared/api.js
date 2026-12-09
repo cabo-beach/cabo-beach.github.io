@@ -20,6 +20,7 @@ window.CBAPI = (function () {
     let j;
     try { j = await r.json(); } catch (e) { throw new Error('La planilla respondió algo raro. Probá de nuevo.'); }
     if (!j.ok) { const err = new Error(j.error || 'Error'); err.pin = /PIN/.test(j.error || ''); throw err; }
+    if (j.who) who.set(j.who);   // el nombre sale del PIN de cada uno (hoja Equipo)
     return j;
   }
   const nonce = () => Math.random().toString(36).slice(2) + Date.now().toString(36);

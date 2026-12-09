@@ -20,6 +20,8 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
 header{background:var(--sage);color:var(--cream);padding:12px max(4vw,14px);display:flex;align-items:center;gap:10px}
 header img{height:28px;width:auto;display:block}header .sun{height:32px}
+a.home{display:flex;align-items:center;gap:10px;min-height:44px;border-radius:10px}
+a.home:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 header small{margin-left:auto;font-size:13px;text-align:right;line-height:1.3}
 header button{background:none;border:0;color:var(--cream);text-decoration:underline;font:700 13px Nunito,sans-serif;cursor:pointer;padding:4px 0;min-height:32px}
 main{max-width:520px;margin:0 auto;padding:18px max(4vw,14px) 40px}
@@ -56,25 +58,24 @@ a.plain{color:var(--ink);font-weight:700}
 </style>
 </head>
 <body>
-<header><img class="sun" src="../brand/sun.png" alt=""><img src="../brand/logo.png" alt="Cabo Beach"><small id="who"></small></header>
+<header><a class="home" href="../caja/" aria-label="Cabo Beach: ir a la caja"><img class="sun" src="../brand/sun.png" alt=""><img src="../brand/logo.png" alt=""></a><small id="who"></small></header>
 <main>
   <section id="load" class="center"><div class="spin" aria-hidden="true"></div><p>Buscando la tarjeta…</p></section>
 
   <section id="login" hidden>
     <h1>Canjear licuados</h1>
     <form class="panel" id="loginForm" novalidate>
-      <label>PIN del equipo<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required></label>
-      <label>Tu nombre<input id="name" autocomplete="off" maxlength="30" placeholder="Así queda registrado quién entregó cada licuado"></label>
+      <label>Tu PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required></label>
       <button class="btn big pri" id="loginBtn">Entrar</button>
       <p class="msg" id="loginMsg" role="alert"></p>
-      <p class="hint">Se pide una sola vez en este celu. El PIN te lo da el dueño.</p>
+      <p class="hint">Se pide una sola vez en este celu. Cada uno tiene el suyo: así queda anotado quién entregó cada licuado.</p>
     </form>
   </section>
 
   <section id="none" hidden>
     <h1>Escaneá el QR del cliente</h1>
     <p>Abrí la cámara del celu, apuntá al QR de la tarjeta del cliente y tocá el link que aparece.</p>
-    <a class="btn sec" href="../caja/">Abrir la caja (vender o buscar por nombre)</a>
+    <a class="btn sec" href="../caja/">Abrir la caja (escanear, vender o buscar por nombre)</a>
   </section>
 
   <section id="err" hidden>
@@ -156,10 +157,10 @@ a.plain{color:var(--ink);font-weight:700}
   async function start() {
     who();
     if (!CBAPI.ready) { fail('Esta página todavía no está conectada a la planilla.'); return; }
-    if (!CBAPI.pin.get()) { $('name').value = CBAPI.who.get(); show('login'); return; }
+    if (!CBAPI.pin.get()) { show('login'); return; }
     if (!code) { show('none'); return; }
     show('load');
-    try { card = (await CBAPI.call('card', { code })).card; render(); show('main'); }
+    try { card = (await CBAPI.call('card', { code })).card; who(); render(); show('main'); }
     catch (e) {
       if (e.pin) { CBAPI.pin.clear(); who(); $('loginMsg').textContent = e.message; show('login'); }
       else fail(e.message);
@@ -171,7 +172,7 @@ a.plain{color:var(--ink);font-weight:700}
     const pin = $('pin').value.trim();
     if (!pin) { $('loginMsg').textContent = 'Poné el PIN.'; return; }
     $('loginBtn').disabled = true; $('loginMsg').textContent = '';
-    CBAPI.pin.set(pin); CBAPI.who.set($('name').value.trim().slice(0, 30));
+    CBAPI.pin.set(pin);
     try { await CBAPI.call('login'); $('pin').value = ''; start(); }
     catch (err) { CBAPI.pin.clear(); $('loginMsg').textContent = err.message; }
     $('loginBtn').disabled = false;
