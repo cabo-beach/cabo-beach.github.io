@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#687369">
+<title>Instalar el servidor · Cabo Beach</title>
+<link rel="icon" href="../brand/sun.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Delius&family=Nunito:wght@400;700;800&display=swap">
+<style>
+/* Guía de una sola vez: pegar el código en Apps Script y publicarlo. */
+:root{color-scheme:light dark;--bg:light-dark(#efe8dc,#1b201a);--ink:light-dark(#252b23,#ebe1d1);--soft:light-dark(#6b7468,#a9b2a5);--paper:light-dark(#fffdf8,#252b23);--line:light-dark(#ddd3c2,#3a4237);--sage:#687369;--cream:#e0d3c3;--sun:#c4552f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif}
+header{background:var(--sage);color:var(--cream);padding:12px max(4vw,14px);display:flex;align-items:center;gap:10px}
+header img{height:30px;width:auto}
+main{max-width:640px;margin:0 auto;padding:20px max(4vw,14px) 48px}
+h1{font:400 32px/1.15 Delius,system-ui,sans-serif;margin:0 0 6px;text-wrap:balance}
+p.lead{color:var(--soft);margin:0 0 20px}
+ol{list-style:none;counter-reset:s;padding:0;margin:0;display:grid;gap:12px}
+li{counter-increment:s;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px 14px 56px;position:relative}
+li::before{content:counter(s);position:absolute;left:14px;top:13px;width:30px;height:30px;border-radius:50%;background:var(--sun);color:#fff;font:800 15px/30px Nunito,sans-serif;text-align:center}
+li b{font-weight:800}
+kbd{font:700 14px Nunito,sans-serif;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap}
+button{appearance:none;border:0;border-radius:14px;min-height:48px;padding:10px 18px;margin-top:10px;background:var(--sun);color:#fff;font:800 17px Nunito,system-ui,sans-serif;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.ok{color:#2f7d4a;font-weight:800;margin-left:8px}
+.note{color:var(--soft);font-size:14px;margin-top:6px}
+a{color:inherit}
+</style>
+</head>
+<body>
+<header><img src="../brand/sun.png" alt=""><img src="../brand/logo.png" alt="Cabo Beach"></header>
+<main>
+  <h1>Instalar el servidor</h1>
+  <p class="lead">Se hace una sola vez, mejor desde la compu. Son unos 5 minutos y después la planilla de Google pasa a ser la caja de todos.</p>
+  <ol>
+    <li>Abrí la planilla <b>Cabo Beach · Tarjetas</b> en tu Google Drive y andá a <b>Extensiones → Apps Script</b>.</li>
+    <li>Copiá el código y pegalo reemplazando todo lo que hay en el editor. Después tocá el disquete para guardar.
+      <div><button id="copy" type="button">Copiar código</button><span class="ok" id="ok" hidden>Copiado</span></div>
+      <p class="note">¿No copia? Abrí <a href="https://raw.githubusercontent.com/cabo-beach/cabo-beach.github.io/main/servidor/Code.gs" target="_blank" rel="noopener">el código</a>, seleccioná todo con <kbd>Ctrl</kbd>+<kbd>A</kbd> y copialo.</p>
+    </li>
+    <li>Arriba, con la función <b>setup</b> elegida, tocá <b>Ejecutar</b>. Google te pide permiso: <b>Revisar permisos</b> → tu cuenta → <b>Configuración avanzada</b> → <b>Ir a…</b> → <b>Permitir</b>. Es tu propio código, por eso avisa que “no está verificado”.</li>
+    <li><b>Implementar → Nueva implementación</b>. En el engranaje elegí <b>Aplicación web</b>. Ejecutar como: <b>Yo</b>. Quién tiene acceso: <b>Cualquier usuario</b>. Tocá <b>Implementar</b>.</li>
+    <li>Copiá la <b>URL de la aplicación web</b> (termina en <kbd>/exec</kbd>) y mandásela a Claude. Los PIN del equipo y del dueño quedan en la hoja <b>Ajustes</b>.</li>
+  </ol>
+</main>
+<script>
+document.getElementById('copy').onclick = async () => {
+  try {
+    const r = await fetch('Code.gs', { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    const code = await r.text();
+    await navigator.clipboard.writeText(code);
+    document.getElementById('ok').hidden = false;
+  } catch (e) { window.open('https://raw.githubusercontent.com/cabo-beach/cabo-beach.github.io/main/servidor/Code.gs', '_blank'); }
+};
+</script>
+</body>
+</html>
