@@ -50,18 +50,25 @@ h2{font:400 20px/1.2 Delius,system-ui,sans-serif;margin:0}
 </head>
 <body>
 <main id="app"><p class="empty">Cargando tu tarjeta…</p></main>
+<script src="config.js"></script>
 <script src="lib/qrcode.js"></script>
 <script src="shared/card.js"></script>
+<script src="shared/api.js"></script>
 <script>
 {
   const app = document.getElementById('app');
   const SAMPLE = { code: 'MUESTR', used: 3, total: 10, valid: '2027-03-31', name: '' };
+  let live = null, liveState = '';
   function render() {
     const parsed = CB.parseHash(location.hash);
-    const c = parsed || SAMPLE;
+    const base = parsed || SAMPLE;
+    /* Lo que diga la planilla manda; el link solo sirve mientras carga o sin señal */
+    const c = live && parsed && live.code === parsed.code ? Object.assign({}, base, live, { name: parsed.name || live.name }) : base;
     const left = Math.max(0, c.total - c.used);
     const today = new Date(); const t = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     const expired = c.valid && c.valid < t;
+    const status = !parsed ? '' : liveState === 'ok' ? 'Al día: se actualiza solo cada vez que canjeás.'
+      : liveState === 'off' ? 'Sin conexión: te mostramos lo último que sabemos.' : 'Actualizando…';
     app.innerHTML = `
       <div class="left">
         ${CB.front({ name: c.name, valid: c.valid })}
@@ -69,9 +76,9 @@ h2{font:400 20px/1.2 Delius,system-ui,sans-serif;margin:0}
           ${!parsed ? '<p class="done">Esto es una muestra. Abrí el link que te mandamos por WhatsApp para ver tu tarjeta.</p>' : ''}
           ${expired ? '<p class="done">Esta tarjeta venció el ' + CB.esc(CB.fmtDate(c.valid)) + '.</p>' : left === 0 ? '<p class="done">¡Ya disfrutaste tus ' + c.total + ' licuados! Pedí una tarjeta nueva en la barra.</p>' : ''}
           <p class="count"><b>${left}</b><span>de ${c.total} licuados te quedan</span></p>
-          ${CB.stamps(c.total, c.used)}
+          ${CB.stamps(c.total, c.used, c.log)}
           <img class="oferta" src="brand/oferta.png" alt="Pagá 10 licuados por solo $60.000 (ref. $80.000)">
-          <p class="note">Los círculos llenos son los licuados que ya tomaste. Cada vez que canjees uno te mandamos el link actualizado.</p>
+          <p class="note">Los círculos llenos son los licuados que ya tomaste.${status ? ' ' + status : ''}</p>
         </section>
       </div>
       <section class="panel qrbox" aria-label="Código para la barra">
@@ -81,8 +88,16 @@ h2{font:400 20px/1.2 Delius,system-ui,sans-serif;margin:0}
         <p class="note">Guardá este link o agregalo a tu pantalla de inicio. Nadie más puede usar tus licuados: el conteo lo llevamos en la caja.</p>
       </section>`;
   }
-  render();
-  addEventListener('hashchange', render);
+  async function load() {
+    const parsed = CB.parseHash(location.hash);
+    if (!parsed || !CBAPI.ready) { liveState = parsed ? 'off' : ''; render(); return; }
+    try { live = (await CBAPI.call('get', { code: parsed.code })).card; liveState = 'ok'; }
+    catch (e) { liveState = 'off'; }
+    render();
+  }
+  render(); load();
+  addEventListener('hashchange', () => { live = null; liveState = ''; render(); load(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 }
 </script>
 </body>

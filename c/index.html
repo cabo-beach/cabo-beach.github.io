@@ -5,35 +5,180 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#687369">
-<title>Abriendo la caja · Cabo Beach</title>
+<title>Canjear licuado · Cabo Beach</title>
 <link rel="icon" href="../brand/sun.png">
+<link rel="apple-touch-icon" href="../brand/sun.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Delius&family=Nunito:wght@400;700;800&display=swap">
+<link rel="stylesheet" href="../shared/card.css">
 <style>
-/* Puente del QR a la caja: la cámara abre esto en el navegador y saltamos a la caja ahí mismo,
-   así no lo agarra la app de Claude (que no abre la caja desde un link). */
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:#687369;color:#e0d3c3;font:17px/1.5 system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
-img{width:72px;height:72px}
-h1{font-size:22px;margin:14px 0 6px;font-weight:700}
-p{margin:6px 0;opacity:.9}
-a{display:inline-block;margin-top:18px;background:#c4552f;color:#fff;text-decoration:none;font-weight:800;border-radius:14px;padding:14px 22px;min-height:48px;box-sizing:border-box}
-small{display:block;margin-top:18px;opacity:.75;font-size:14px;max-width:340px}
+/* Canje en la barra: el empleado escanea el QR con la cámara, cae acá y toca un botón.
+   Una columna, todo grande, la acción al alcance del pulgar. Colores del ticket. */
+:root{color-scheme:light dark;--bg:light-dark(#efe8dc,#1b201a);--ink:light-dark(#252b23,#ebe1d1);--soft:light-dark(#6b7468,#a9b2a5);--paper:light-dark(#fffdf8,#252b23);--line:light-dark(#ddd3c2,#3a4237);--sage:#687369;--cream:#e0d3c3;--sun:#c4552f;--sun-d:#a8431f;--ok:#2f7d4a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--sage);color:var(--cream);padding:12px max(4vw,14px);display:flex;align-items:center;gap:10px}
+header img{height:28px;width:auto;display:block}header .sun{height:32px}
+header small{margin-left:auto;font-size:13px;text-align:right;line-height:1.3}
+header button{background:none;border:0;color:var(--cream);text-decoration:underline;font:700 13px Nunito,sans-serif;cursor:pointer;padding:4px 0;min-height:32px}
+main{max-width:520px;margin:0 auto;padding:18px max(4vw,14px) 40px}
+[hidden]{display:none!important}
+h1{font:400 34px/1.1 Delius,system-ui,sans-serif;margin:4px 0 6px;text-wrap:balance}
+.code{color:var(--soft);font-size:14px;margin:0}
+.count{display:flex;align-items:baseline;gap:10px;margin:6px 0 16px}
+.count b{font:400 56px/1 Delius,system-ui,sans-serif}
+.count span{color:var(--soft);font-size:17px}
+.btn{appearance:none;border:0;border-radius:16px;min-height:52px;padding:12px 18px;font:800 18px/1.2 Nunito,system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;text-align:center;width:100%}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.big{min-height:76px;font-size:22px}
+.pri{background:var(--sun);color:#fff}.pri:active{background:var(--sun-d)}
+.sec{background:var(--sage);color:var(--cream)}
+.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.wa{background:#1f8f4e;color:#fff}
+.btn[disabled]{opacity:.5;cursor:wait}
+.stack{display:grid;gap:10px;margin-top:16px}
+.warn{background:light-dark(#fbe4d9,#4a2a1e);color:light-dark(#7a2e12,#ffd2bf);border-radius:12px;padding:10px 12px;font-weight:700;margin:14px 0 0}
+.done{display:flex;align-items:center;gap:14px;background:var(--ok);color:#fff;border-radius:16px;padding:16px;margin-top:16px}
+.done svg{width:44px;height:44px;flex:none}
+.done b{display:block;font-size:20px;line-height:1.2}.done span{opacity:.9}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px}
+label{display:grid;gap:6px;font-weight:700;font-size:15px;margin-bottom:14px}
+input{font:18px Nunito,system-ui,sans-serif;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:12px;min-height:52px;padding:10px 12px;width:100%}
+#pin{letter-spacing:.4em;font-size:24px;text-align:center}
+.hint{font-size:14px;color:var(--soft);margin:10px 0 0}
+.msg{color:light-dark(#9a3412,#ffb38f);font-weight:700;min-height:1.5em;margin:6px 0 0}
+.center{text-align:center}
+.spin{width:36px;height:36px;border:4px solid var(--line);border-top-color:var(--sage);border-radius:50%;margin:40px auto 12px;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+a.plain{color:var(--ink);font-weight:700}
 </style>
 </head>
 <body>
+<header><img class="sun" src="../brand/sun.png" alt=""><img src="../brand/logo.png" alt="Cabo Beach"><small id="who"></small></header>
 <main>
-  <img src="../brand/sun.png" alt="">
-  <h1>Abriendo la caja…</h1>
-  <p id="code"></p>
-  <a id="go" href="https://claude.ai/artifact/4kNoyBh72gCC6LG2kXYGUX">Abrir la caja</a>
-  <small>Esta página es para el personal de Cabo Beach. Si sos cliente, tu tarjeta está en el link que te mandamos por WhatsApp.</small>
+  <section id="load" class="center"><div class="spin" aria-hidden="true"></div><p>Buscando la tarjeta…</p></section>
+
+  <section id="login" hidden>
+    <h1>Canjear licuados</h1>
+    <form class="panel" id="loginForm" novalidate>
+      <label>PIN del equipo<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required></label>
+      <label>Tu nombre<input id="name" autocomplete="off" maxlength="30" placeholder="Así queda registrado quién entregó cada licuado"></label>
+      <button class="btn big pri" id="loginBtn">Entrar</button>
+      <p class="msg" id="loginMsg" role="alert"></p>
+      <p class="hint">Se pide una sola vez en este celu. El PIN te lo da el dueño.</p>
+    </form>
+  </section>
+
+  <section id="none" hidden>
+    <h1>Escaneá el QR del cliente</h1>
+    <p>Abrí la cámara del celu, apuntá al QR de la tarjeta del cliente y tocá el link que aparece.</p>
+    <a class="btn sec" href="../caja/">Abrir la caja (vender o buscar por nombre)</a>
+  </section>
+
+  <section id="err" hidden>
+    <h1>Uy</h1>
+    <p class="warn" id="errMsg"></p>
+    <div class="stack"><button class="btn sec" id="retry">Probar de nuevo</button><a class="btn ghost" href="../caja/">Buscar en la caja</a></div>
+  </section>
+
+  <section id="main" hidden></section>
 </main>
+
+<script src="../config.js"></script>
+<script src="../lib/qrcode.js"></script>
+<script src="../shared/card.js"></script>
+<script src="../shared/api.js"></script>
+<script src="../shared/wa.js"></script>
 <script>
 {
-  const CAJA = 'https://claude.ai/artifact/4kNoyBh72gCC6LG2kXYGUX';
-  const m = location.hash.toUpperCase().match(/[A-Z0-9]{6}/);
-  const url = CAJA + (m ? '#' + m[0] : '');
-  document.getElementById('go').href = url;
-  if (m) document.getElementById('code').textContent = 'Tarjeta ' + m[0];
-  location.replace(url);
+  const $ = id => document.getElementById(id);
+  const esc = CB.esc;
+  const code = (location.hash.toUpperCase().match(/[A-Z0-9]{6}/) || [])[0] || '';
+  const views = ['load', 'login', 'none', 'err', 'main'];
+  let card = null, busy = false, last = null, undoTimer = null, pop = -1;
+
+  const show = id => views.forEach(v => { $(v).hidden = v !== id; });
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  function fail(m) { $('errMsg').textContent = m; show('err'); }
+  function who() {
+    const n = CBAPI.who.get();
+    $('who').innerHTML = CBAPI.pin.get() ? `${n ? esc(n) + '<br>' : ''}<button type="button" id="out">Salir</button>` : '';
+    const o = $('out'); if (o) o.onclick = () => { CBAPI.pin.clear(); who(); show('login'); };
+  }
+
+  function render() {
+    const left = Math.max(0, card.total - card.used);
+    const exp = card.valid && card.valid < today();
+    const wa = CBWA.to(card, CBWA.burnMsg(card)), waAny = CBWA.any(CBWA.burnMsg(card));
+    $('main').innerHTML = `
+      <p class="code">Tarjeta ${esc(card.code)}</p>
+      <h1>${esc(card.name)}</h1>
+      <p class="count"><b>${left}</b><span>de ${card.total} licuados le quedan</span></p>
+      ${CB.stamps(card.total, card.used, card.log)}
+      ${last ? `<div class="done" role="status"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="none" stroke="#fff" stroke-width="3"/><path d="M14 25l7 7 14-15" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Licuado entregado</b><span>Le quedan ${left}. Para el próximo cliente, escaneá su QR.</span></div></div>` : ''}
+      ${exp ? `<p class="warn">Esta tarjeta venció el ${esc(CB.fmtDate(card.valid))}.</p>` : ''}
+      ${left === 0 ? '<p class="warn">No le quedan licuados. Ofrecele una tarjeta nueva.</p>' : ''}
+      <div class="stack">
+        ${left > 0 ? `<button class="btn big ${last ? 'sec' : 'pri'}" id="burn">${last ? 'Quemar otro más' : exp ? 'Quemar igual (vencida)' : 'Quemar 1 licuado'}</button>` : ''}
+        ${last ? `<button class="btn ghost" id="undo">Deshacer el último</button>` : ''}
+        ${last ? `<a class="btn wa" href="${esc(wa || waAny)}" target="_blank" rel="noopener">Avisarle por WhatsApp${wa ? '' : ' (elegir chat)'}</a>` : ''}
+      </div>`;
+    if (pop >= 0) { const s = $('main').querySelectorAll('.st')[pop]; if (s) s.classList.add('pop'); pop = -1; }
+    if ($('burn')) $('burn').onclick = burn;
+    if ($('undo')) $('undo').onclick = undo;
+  }
+
+  async function burn() {
+    if (busy) return;
+    busy = true; const b = $('burn'); b.disabled = true; b.textContent = 'Quemando…';
+    try {
+      const r = await CBAPI.call('burn', { code, nonce: CBAPI.nonce() });
+      pop = r.card.used - 1; card = r.card; last = Date.now();
+      if (navigator.vibrate) navigator.vibrate(60);
+    } catch (e) { alertMsg(e); }
+    busy = false; render();
+  }
+  async function undo() {
+    if (busy) return;
+    busy = true; $('undo').disabled = true; $('undo').textContent = 'Deshaciendo…';
+    try { const r = await CBAPI.call('undo', { code }); card = r.card; last = null; }
+    catch (e) { alertMsg(e); }
+    busy = false; render();
+  }
+  function alertMsg(e) {
+    if (e.pin) { CBAPI.pin.clear(); who(); $('loginMsg').textContent = e.message; show('login'); return; }
+    const p = document.createElement('p'); p.className = 'warn'; p.textContent = e.message;
+    setTimeout(() => $('main').prepend(p), 0);
+  }
+
+  async function start() {
+    who();
+    if (!CBAPI.ready) { fail('Esta página todavía no está conectada a la planilla.'); return; }
+    if (!CBAPI.pin.get()) { $('name').value = CBAPI.who.get(); show('login'); return; }
+    if (!code) { show('none'); return; }
+    show('load');
+    try { card = (await CBAPI.call('card', { code })).card; render(); show('main'); }
+    catch (e) {
+      if (e.pin) { CBAPI.pin.clear(); who(); $('loginMsg').textContent = e.message; show('login'); }
+      else fail(e.message);
+    }
+  }
+
+  $('loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const pin = $('pin').value.trim();
+    if (!pin) { $('loginMsg').textContent = 'Poné el PIN.'; return; }
+    $('loginBtn').disabled = true; $('loginMsg').textContent = '';
+    CBAPI.pin.set(pin); CBAPI.who.set($('name').value.trim().slice(0, 30));
+    try { await CBAPI.call('login'); $('pin').value = ''; start(); }
+    catch (err) { CBAPI.pin.clear(); $('loginMsg').textContent = err.message; }
+    $('loginBtn').disabled = false;
+  });
+  $('retry').onclick = start;
+  addEventListener('hashchange', () => location.reload());
+  start();
 }
 </script>
 </body>

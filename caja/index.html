@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Caja · Cabo Beach</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#687369">
+<link rel="icon" href="../brand/sun.png">
+<link rel="apple-touch-icon" href="../brand/sun.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Delius&family=Nunito:wght@400;700;800&display=swap">
+<link rel="stylesheet" href="../shared/card.css">
+<style>
+/* VOICE: herramienta de barra: rápida, grande, sin vueltas, con el sabor de la marca.
+   IDEA: la tarjeta de cartón y el sello de la barra, ahora en el celu del dueño.
+   PICTURE: la tarjeta del cliente con sus sellos, enorme, y un botón para quemar.
+   COLOUR and TYPE: los del ticket original (salvia #687369, crema #e0d3c3), naranja atardecer para la acción; Delius como el ticket, Nunito para formularios.
+   LAYOUT: una columna de 560px, barra de pestañas abajo al alcance del pulgar. */
+:root{color-scheme:light dark;--bg:light-dark(#efe8dc,#1b201a);--ink:light-dark(#252b23,#ebe1d1);--soft:light-dark(#6b7468,#a9b2a5);--paper:light-dark(#fffdf8,#252b23);--line:light-dark(#ddd3c2,#3a4237);--sage:#687369;--sage-d:#4e584d;--cream:#e0d3c3;--sun:#c4552f;--sun-d:#a8431f;--ok:light-dark(#3f6b3a,#9fd394)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+header{background:var(--sage);color:var(--cream);padding:12px max(4vw,14px);display:flex;align-items:center;gap:10px}
+header img{width:34px;height:34px;display:block}header img.wordmark{width:auto;height:28px}
+header b{font:400 22px/1 Delius,system-ui,sans-serif}
+header small{margin-left:auto;font-size:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.out{background:none;border:0;color:var(--cream);text-decoration:underline;font:700 13px Nunito,sans-serif;cursor:pointer;min-height:32px}
+nav.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+[hidden]{display:none!important}
+#pin{letter-spacing:.4em;font-size:24px;text-align:center}
+.msg{color:light-dark(#9a3412,#ffb38f);font-weight:700;min-height:1.5em;margin:6px 0 0}
+.dot{width:8px;height:8px;border-radius:50%;background:#e9c46a}.dot.on{background:#9fe39a}
+main{max-width:560px;margin:0 auto;padding:18px max(4vw,14px)}
+section[hidden]{display:none}
+h1{font:400 32px/1.05 Delius,system-ui,sans-serif;margin:6px 0 14px;text-wrap:balance}
+h2{font:800 18px/1.2 Nunito,system-ui,sans-serif;margin:22px 0 10px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px}
+.btn{appearance:none;border:0;border-radius:14px;min-height:48px;padding:12px 18px;font:800 17px/1.2 Nunito,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;text-align:center}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.btn.big{width:100%;min-height:64px;font-size:20px}
+.pri{background:var(--sun);color:#fff}.pri:active{background:var(--sun-d)}
+.sec{background:var(--sage);color:var(--cream)}
+.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.wa{background:#1f8f4e;color:#fff}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 140px}
+label.f{display:grid;gap:6px;font-weight:700;font-size:15px;margin-bottom:14px}
+input,select{font:16px Nunito,system-ui,sans-serif;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:12px;min-height:48px;padding:10px 12px;width:100%}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.seg button{min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font:700 15px Nunito,system-ui,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sage);border-color:var(--sage);color:var(--cream)}
+.scan{position:relative;overflow:hidden}
+.scan input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.hint{font-size:14px;color:var(--soft);margin:8px 0 0}
+.list{display:grid;gap:8px;margin-top:10px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;text-align:left;width:100%;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink);font:inherit;cursor:pointer}
+.item b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item small{color:var(--soft);font-size:13px;grid-column:1}
+.item .n{font:400 20px/1 Delius,system-ui,sans-serif;grid-row:1/3;grid-column:2;white-space:nowrap}
+.bar{grid-column:1/-1;height:6px;border-radius:4px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--sage)}
+.sel .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.sel .head b{font-size:22px;display:block;line-height:1.2}
+.sel .head small{color:var(--soft)}
+.left{font:400 40px/1 Delius,system-ui,sans-serif;text-align:right;white-space:nowrap}
+.left small{display:block;font:700 13px Nunito,system-ui,sans-serif;color:var(--soft)}
+.warn{background:light-dark(#fbe4d9,#4a2a1e);color:light-dark(#7a2e12,#ffd2bf);border-radius:12px;padding:10px 12px;font-weight:700;margin:12px 0 0}
+.actions{display:grid;gap:10px;margin-top:16px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px}
+.tile b{display:block;font:400 clamp(24px,7vw,32px)/1.1 Delius,system-ui,sans-serif;white-space:nowrap}
+.tile span{font-size:14px;color:var(--soft)}
+.tile.hero{grid-column:1/-1;background:var(--sage);color:var(--cream);border:0}.tile.hero span{color:var(--cream);opacity:.85}
+.pays{font-size:14px;color:var(--soft);margin:10px 2px 0}
+details{margin-top:18px}summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+.share{display:grid;gap:14px}
+.share .qr{max-width:220px;margin:0 auto;border:1px solid var(--line)}
+.empty{color:var(--soft);text-align:center;padding:18px}
+.link{background:none;border:0;padding:4px 2px;min-height:32px;font:700 14px Nunito,system-ui,sans-serif;color:var(--ink);text-decoration:underline;cursor:pointer}
+.phedit{display:flex;gap:8px;margin-top:8px}.phedit[hidden]{display:none}.phedit input{flex:1}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:6px max(2vw,8px) calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav a{display:grid;justify-items:center;gap:2px;padding:6px;border-radius:12px;color:var(--soft);text-decoration:none;font:800 14px Nunito,system-ui,sans-serif;min-height:52px}
+nav a svg{width:24px;height:24px}
+nav a[aria-current=page]{color:var(--ink);background:light-dark(#e6ddcc,#323a30)}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);width:min(520px,calc(100% - 24px));background:#252b23;color:#ebe1d1;border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:6}
+#toast[hidden]{display:none}#toast span{flex:1}#toast button{background:transparent;color:#ffb38f;border:0;font:800 16px Nunito,sans-serif;min-height:44px;cursor:pointer}
+</style>
+</head>
+<body>
+<header><img src="../brand/sun.png" alt=""><img class="wordmark" src="../brand/logo.png" alt="Cabo Beach"><small><span class="dot" id="dot"></span><span id="status">Conectando…</span><button type="button" id="out" class="out" hidden>Salir</button></small></header>
+<main>
+  <section id="login" hidden>
+    <h1>Entrar a la caja</h1>
+    <form class="panel" id="loginForm" novalidate>
+      <label class="f">PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required></label>
+      <label class="f">Tu nombre<input id="who" autocomplete="off" maxlength="30" placeholder="Queda registrado en cada venta y canje"></label>
+      <button class="btn big pri" id="loginBtn">Entrar</button>
+      <p class="msg" id="loginMsg" role="alert"></p>
+      <p class="hint">Con el PIN del equipo podés vender y quemar licuados. Con el PIN del dueño además ves la caja y los ajustes.</p>
+    </form>
+  </section>
+
+  <section id="canjear" hidden>
+    <h1>Canjear licuado</h1>
+    <label class="btn big sec scan">Escanear QR del cliente<input type="file" accept="image/*" capture="environment" id="scanInput" aria-label="Sacar foto al QR"></label>
+    <p class="hint" id="scanHint">Más rápido: escaneá el QR con la cámara del celu (fuera de esta app) y tocá el link. Este botón saca una foto y la lee acá.</p>
+    <label class="f" style="margin-top:16px">O buscá por nombre o código<input id="q" type="search" autocomplete="off" placeholder="Ej: Juan o K7Q2M4"></label>
+    <div id="sel"></div>
+    <div id="results" class="list"></div>
+  </section>
+
+  <section id="vender" hidden>
+    <h1>Vender tarjeta</h1>
+    <form id="sale" class="panel" novalidate>
+      <label class="f">Nombre del cliente<input id="sName" required autocomplete="off" placeholder="Nombre y apellido"></label>
+      <label class="f">WhatsApp (opcional)<input id="sPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="Ej: 11 5555 1234 o +598 99 123 456"><span class="hint" id="sPhoneHint" style="margin:0;font-weight:400">Con código de área, sin 0 ni 15 (igual los saco yo). Extranjeros: con + y código de país.</span></label>
+      <div class="f">Medio de pago<div class="seg" id="sPay" role="group" aria-label="Medio de pago"></div></div>
+      <div class="row"><label class="f">Precio ($)<input id="sPrice" type="number" inputmode="numeric" min="0"></label><label class="f">Licuados<input id="sTotal" type="number" inputmode="numeric" min="1" max="30"></label></div>
+      <button class="btn big pri" id="sBtn">Cobrar y crear tarjeta</button>
+      <p class="hint" id="sMsg"></p>
+    </form>
+    <div id="sold"></div>
+  </section>
+
+  <section id="caja" hidden>
+    <h1>Caja de la temporada</h1>
+    <div class="tiles" id="tiles"></div>
+    <p class="pays" id="pays"></p>
+    <h2>Tarjetas vendidas</h2>
+    <input id="q2" type="search" placeholder="Buscar cliente" aria-label="Buscar cliente">
+    <div id="all" class="list"></div>
+    <details class="panel"><summary>Ajustes de la temporada</summary>
+      <form id="cfg">
+        <div class="row"><label class="f">Precio tarjeta ($)<input id="cPrice" type="number" min="0"></label><label class="f">Precio de referencia ($)<input id="cRef" type="number" min="0"></label></div>
+        <div class="row"><label class="f">Licuados por tarjeta<input id="cTotal" type="number" min="1" max="30"></label><label class="f">Válida hasta<input id="cValid" type="date"></label></div>
+        <label class="f">Temporada<input id="cSeason" maxlength="12"></label>
+        <button class="btn sec">Guardar ajustes</button> <span class="hint" id="cMsg"></span>
+      </form>
+    </details>
+    <details class="panel" open><summary>Planilla de Google</summary>
+      <p class="hint" style="margin-top:0">Todas las tarjetas y cada canje (con fecha y quién lo hizo) quedan en tu planilla. Ahí también cambiás los PIN, en la hoja Ajustes.</p>
+      <a class="btn ghost" id="sheetLink" href="#" target="_blank" rel="noopener" hidden>Abrir la planilla</a>
+    </details>
+  </section>
+</main>
+
+<nav aria-label="Secciones" id="nav" hidden>
+  <a href="#canjear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>Canjear</a>
+  <a href="#vender"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M12 9v6M9 12h6"/></svg>Vender</a>
+  <a href="#caja" id="navCaja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Caja</a>
+</nav>
+<div id="toast" hidden role="status"><span id="tMsg"></span><button id="tBtn">Deshacer</button></div>
+
+<script src="../config.js"></script>
+<script src="../lib/qrcode.js"></script>
+<script src="../lib/jsQR.js"></script>
+<script src="../shared/card.js"></script>
+<script src="../shared/api.js"></script>
+<script src="../shared/wa.js"></script>
+<script>
+{
+  const PAYS = ['Efectivo', 'Transferencia', 'Mercado Pago', 'Tarjeta'];
+  const $ = id => document.getElementById(id);
+  const esc = CB.esc;
+  const money = n => '$' + Math.round(+n || 0).toLocaleString('es-AR');
+  const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const isToday = ts => new Date(ts).toDateString() === new Date().toDateString();
+  const left = c => Math.max(0, c.total - c.used);
+  const expired = c => c.valid && c.valid < todayISO();
+
+  let cfg = { price: 60000, ref: 80000, total: 10, valid: '2027-03-31', season: '2026' };
+  let role = null;
+  const cards = new Map();
+  let selCode = null, pay = PAYS[0], undoFn = null, toastTimer = null, popIndex = -1, busy = false;
+
+  if (window.CB_SHEET) { $('sheetLink').href = window.CB_SHEET; $('sheetLink').hidden = false; }
+
+  /* ---------- navegación ---------- */
+  const views = ['canjear', 'vender', 'caja'];
+  let pendingCode = null;
+  function route() {
+    if (!role) { views.forEach(x => { $(x).hidden = true; }); $('login').hidden = false; $('nav').hidden = true; return; }
+    $('login').hidden = true; $('nav').hidden = false;
+    const h = location.hash.slice(1);
+    if (/^[A-Z0-9]{6}$/.test(h)) { pendingCode = h; openPending(); }
+    let v = views.includes(h) ? h : 'canjear';
+    if (v === 'caja' && role !== 'owner') v = 'canjear';
+    views.forEach(x => { $(x).hidden = x !== v; });
+    document.querySelectorAll('nav a').forEach(a => { if (a.getAttribute('href') === '#' + v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    window.scrollTo(0, 0);
+  }
+  function openPending() {
+    if (!pendingCode || !cards.size) return;
+    const code = pendingCode; pendingCode = null;
+    if (cards.has(code)) select(code); else toast('No encontré la tarjeta ' + code + '.');
+  }
+  addEventListener('hashchange', route);
+
+  /* ---------- helpers ---------- */
+  function setStatus(t, on) { $('status').textContent = t; $('dot').classList.toggle('on', !!on); }
+  function toast(msg, undo) {
+    $('tMsg').textContent = msg; undoFn = undo || null; $('tBtn').hidden = !undo; $('toast').hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; undoFn = null; }, undo ? 15000 : 4500);
+  }
+  $('tBtn').onclick = () => { const f = undoFn; $('toast').hidden = true; undoFn = null; if (f) f(); };
+  function apiError(e) {
+    if (e.pin) { logout(e.message); return; }
+    setStatus('Sin conexión', false); toast(e.message);
+  }
+  function put(c) { cards.set(c.code, Object.assign({}, cards.get(c.code) || {}, c)); }
+
+  /* Botones de WhatsApp: al número del cliente y, siempre, "elegir chat" */
+  function waArea(c, msg, label) {
+    const n = CBWA.number(c.phone), ok = !!n && CBWA.ok(n), t = encodeURIComponent(msg);
+    return `<div class="row">
+        ${ok ? `<a class="btn wa" href="https://wa.me/${n}?text=${t}" target="_blank" rel="noopener">${label}</a>` : ''}
+        <a class="btn ${ok ? 'ghost' : 'wa'}" href="https://wa.me/?text=${t}" target="_blank" rel="noopener">${ok ? 'Elegir chat' : label + ' (elegir chat)'}</a></div>
+      <p class="hint">${ok ? 'Se manda a <b>' + esc(CBWA.pretty(n)) + '</b>.' : c.phone ? 'El número <b>' + esc(c.phone) + '</b> no parece válido: usá "elegir chat" o corregilo.' : 'Sin número cargado: WhatsApp te deja elegir el chat.'}
+        <button type="button" class="link" data-edit-phone="${esc(c.code)}">${c.phone ? 'Cambiar número' : 'Agregar número'}</button></p>
+      <form class="phedit" data-phone-form="${esc(c.code)}" hidden><input type="tel" inputmode="tel" value="${esc(c.phone || '')}" placeholder="Ej: 11 5555 1234 o +598 99 123 456" aria-label="WhatsApp del cliente"><button class="btn sec">Guardar</button></form>`;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-edit-phone]'); if (!b) return;
+    const f = document.querySelector(`[data-phone-form="${b.dataset.editPhone}"]`);
+    if (f) { f.hidden = !f.hidden; if (!f.hidden) f.querySelector('input').focus(); }
+  });
+  document.addEventListener('submit', async e => {
+    const f = e.target.closest('[data-phone-form]'); if (!f) return;
+    e.preventDefault();
+    const code = f.dataset.phoneForm, phone = f.querySelector('input').value.trim().slice(0, 30);
+    f.querySelector('button').disabled = true;
+    try {
+      put((await CBAPI.call('phone', { code, phone })).card);
+      toast('Número guardado.'); renderAll();
+      if ($('sold').dataset.code === code) showSold(cards.get(code));
+    } catch (err) { apiError(err); f.querySelector('button').disabled = false; }
+  });
+
+  function parseScan(text) {
+    const t = String(text || '').trim().toUpperCase();
+    const m = t.match(/CB:([A-Z0-9]{6})/) || t.match(/#([A-Z0-9]{6})/) || t.match(/^([A-Z0-9]{6})$/);
+    return m ? m[1] : null;
+  }
+
+  /* ---------- canjear ---------- */
+  function select(code) {
+    selCode = code; $('q').value = ''; renderCanjear();
+    if (location.hash !== '#canjear') location.hash = 'canjear';
+    setTimeout(() => $('sel').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  }
+  function renderSel() {
+    const c = selCode && cards.get(selCode);
+    if (!c) { $('sel').innerHTML = ''; return; }
+    const l = left(c), exp = expired(c);
+    $('sel').innerHTML = `<div class="panel sel" style="margin-top:16px">
+      <div class="head"><div><b>${esc(c.name)}</b><small>${esc(c.code)} · vendida ${new Date(c.sold).toLocaleDateString('es-AR')}</small></div>
+      <div class="left">${l}<small>de ${c.total} quedan</small></div></div>
+      ${CB.stamps(c.total, c.used, c.log)}
+      ${exp ? `<p class="warn">Venció el ${esc(CB.fmtDate(c.valid))}.</p>` : ''}
+      ${l === 0 ? '<p class="warn">No le quedan licuados. Ofrecele una tarjeta nueva.</p>' : ''}
+      <div class="actions">
+        <button class="btn big pri" id="burn" ${l === 0 ? 'disabled' : ''}>${exp ? 'Quemar igual (vencida)' : 'Quemar 1 licuado'}</button>
+        ${waArea(c, CBWA.burnMsg(c), 'Avisar por WhatsApp')}
+        <button class="btn ghost" id="close">Listo</button>
+      </div></div>`;
+    if (popIndex >= 0) { const s = $('sel').querySelectorAll('.st')[popIndex]; if (s) s.classList.add('pop'); popIndex = -1; }
+    $('burn').onclick = () => burn(c.code);
+    $('close').onclick = () => { selCode = null; renderCanjear(); };
+  }
+  async function burn(code) {
+    const c = cards.get(code); if (!c || left(c) === 0 || busy) return;
+    busy = true; $('burn').disabled = true; $('burn').textContent = 'Quemando…';
+    try {
+      const r = await CBAPI.call('burn', { code, nonce: CBAPI.nonce() });
+      popIndex = r.card.used - 1; put(r.card); setStatus('En línea', true);
+      toast(`Licuado quemado a ${CBWA.first(c.name)}. Quedan ${left(r.card)}.`, () => unburn(code));
+    } catch (e) { apiError(e); }
+    busy = false; renderAll();
+  }
+  async function unburn(code) {
+    try { put((await CBAPI.call('undo', { code })).card); toast('Canje deshecho.'); renderAll(); }
+    catch (e) { apiError(e); }
+  }
+  function itemHTML(c) {
+    const pct = Math.round(c.used / c.total * 100);
+    return `<button class="item" data-code="${esc(c.code)}"><b>${esc(c.name)}</b><span class="n">${left(c)}/${c.total}</span>
+      <small>${esc(c.code)}${c.pay ? ' · ' + esc(c.pay) : ''} · ${new Date(c.sold).toLocaleDateString('es-AR')}</small><span class="bar"><i style="width:${pct}%"></i></span></button>`;
+  }
+  const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  function search(q) {
+    const s = norm(q.trim());
+    const all = [...cards.values()].sort((a, b) => ((b.log || []).at(-1) || b.sold) - ((a.log || []).at(-1) || a.sold));
+    return s ? all.filter(c => norm(c.name + ' ' + c.code + ' ' + (c.phone || '')).includes(s)) : all;
+  }
+  function renderCanjear() {
+    renderSel();
+    const q = $('q').value;
+    const list = search(q).filter(c => c.code !== selCode).slice(0, q ? 12 : 5);
+    $('results').innerHTML = (list.length ? `<h2 style="margin:18px 0 0">${q ? 'Resultados' : 'Últimos movimientos'}</h2>` + list.map(itemHTML).join('')
+      : (cards.size ? (q ? '<p class="empty">No encontré a nadie con eso.</p>' : '') : '<p class="empty">Todavía no hay tarjetas. Arrancá en Vender.</p>'));
+  }
+  $('q').addEventListener('input', renderCanjear);
+  document.addEventListener('click', e => { const b = e.target.closest('.item'); if (b) select(b.dataset.code); });
+
+  /* escaneo: foto de la cámara → jsQR */
+  $('scanInput').addEventListener('change', async e => {
+    const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+    $('scanHint').textContent = 'Leyendo el QR…';
+    try {
+      const url = URL.createObjectURL(file);
+      const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
+      let found = null;
+      for (const max of [1000, 1600, 700]) {
+        const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0, w, h);
+        const r = jsQR(cx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'attemptBoth' });
+        if (r) { found = r.data; break; }
+      }
+      URL.revokeObjectURL(url);
+      const code = parseScan(found);
+      if (!found) $('scanHint').textContent = 'No encontré un QR en la foto. Acercate un poco más y probá de nuevo, o buscá por nombre.';
+      else if (!code || !cards.has(code)) $('scanHint').textContent = 'Ese QR no es de una tarjeta Cabo Beach registrada.';
+      else { $('scanHint').textContent = 'Listo. Tarjeta encontrada.'; select(code); }
+    } catch (err) { $('scanHint').textContent = 'No pude abrir la foto. Probá de nuevo.'; }
+  });
+
+  /* ---------- vender ---------- */
+  $('sPay').innerHTML = PAYS.map(p => `<button type="button" aria-pressed="${p === pay}">${p}</button>`).join('');
+  $('sPay').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pay = b.textContent; [...$('sPay').children].forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  function fillSale() { $('sPrice').value = cfg.price; $('sTotal').value = cfg.total; updSaleBtn(); }
+  function updSaleBtn() { $('sBtn').textContent = 'Cobrar ' + money($('sPrice').value) + ' y crear tarjeta'; }
+  $('sPrice').addEventListener('input', updSaleBtn);
+  $('sPhone').addEventListener('input', () => {
+    const v = $('sPhone').value.trim(), n = CBWA.number(v);
+    $('sPhoneHint').textContent = !v ? 'Con código de área, sin 0 ni 15 (igual los saco yo). Extranjeros: con + y código de país.'
+      : CBWA.ok(n) ? 'Se va a mandar a ' + CBWA.pretty(n) : 'Revisalo: tiene que ser código de área (11, 2xx, 3xx…) + número, 10 dígitos en total.';
+  });
+  $('sale').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (busy) return;
+    const name = $('sName').value.trim();
+    if (!name) { $('sMsg').textContent = 'Poné el nombre del cliente.'; $('sName').focus(); return; }
+    busy = true; $('sBtn').disabled = true; $('sMsg').textContent = 'Guardando en la planilla…';
+    try {
+      const r = await CBAPI.call('sell', { name, phone: $('sPhone').value.trim(), pay, price: +$('sPrice').value, total: +$('sTotal').value });
+      put(r.card); $('sMsg').textContent = ''; $('sale').reset(); fillSale(); $('sPhoneHint').textContent = 'Con código de área, sin 0 ni 15 (igual los saco yo). Extranjeros: con + y código de país.';
+      showSold(cards.get(r.card.code)); renderAll();
+    } catch (err) { $('sMsg').textContent = err.message; if (err.pin) logout(err.message); }
+    busy = false; $('sBtn').disabled = false;
+  });
+  function showSold(c) {
+    const link = CBWA.cardLink(c);
+    $('sold').dataset.code = c.code;
+    $('sold').innerHTML = `<div class="panel share" style="margin-top:16px">
+      <h2 style="margin:0">Tarjeta de ${esc(c.name)} lista</h2>
+      ${CB.front({ name: c.name, valid: c.valid, season: c.season })}
+      ${waArea(c, CBWA.saleMsg(c), 'Mandar por WhatsApp')}
+      <button class="btn ghost" id="copyLink">Copiar link</button>
+      <p class="hint" style="margin-top:6px"><b>¿Sin WhatsApp?</b> Que el cliente escanee este QR con la cámara de su celu: le abre su tarjeta.</p>
+      ${CB.qr(link)}
+    </div>`;
+    $('copyLink').onclick = async () => { try { await navigator.clipboard.writeText(link); $('copyLink').textContent = 'Copiado'; } catch (e) { $('copyLink').textContent = 'No se pudo copiar'; } };
+    $('sold').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  /* ---------- caja (solo dueño) ---------- */
+  function renderCaja() {
+    if (role !== 'owner') return;
+    const all = [...cards.values()];
+    const cobrado = all.reduce((s, c) => s + (+c.price || 0), 0);
+    const pend = all.filter(c => !expired(c)).reduce((s, c) => s + left(c), 0);
+    const quem = all.reduce((s, c) => s + c.used, 0);
+    const hoy = all.reduce((s, c) => s + (c.log || []).filter(isToday).length, 0);
+    const ventasHoy = all.filter(c => isToday(c.sold));
+    $('tiles').innerHTML = `
+      <div class="tile hero"><b>${money(cobrado)}</b><span>cobrado por adelantado en ${all.length} tarjeta${all.length === 1 ? '' : 's'}</span></div>
+      <div class="tile"><b>${pend}</b><span>licuados por entregar</span></div>
+      <div class="tile"><b>${quem}</b><span>licuados ya entregados</span></div>
+      <div class="tile"><b>${hoy}</b><span>canjes hoy</span></div>
+      <div class="tile"><b>${ventasHoy.length}</b><span>tarjetas vendidas hoy (${money(ventasHoy.reduce((s, c) => s + (+c.price || 0), 0))})</span></div>`;
+    const byPay = PAYS.map(p => [p, all.filter(c => c.pay === p).reduce((s, c) => s + (+c.price || 0), 0)]).filter(x => x[1]);
+    $('pays').textContent = byPay.length ? byPay.map(([p, v]) => `${p}: ${money(v)}`).join(' · ') : '';
+    const list = search($('q2').value);
+    $('all').innerHTML = list.length ? list.map(itemHTML).join('') : '<p class="empty">Sin tarjetas todavía.</p>';
+  }
+  $('q2').addEventListener('input', renderCaja);
+  function fillCfg() { $('cPrice').value = cfg.price; $('cRef').value = cfg.ref; $('cTotal').value = cfg.total; $('cValid').value = cfg.valid; $('cSeason').value = cfg.season; }
+  $('cfg').addEventListener('submit', async e => {
+    e.preventDefault();
+    const n = { price: Math.max(0, +$('cPrice').value || 0), ref: Math.max(0, +$('cRef').value || 0), total: Math.min(30, Math.max(1, +$('cTotal').value || 10)),
+      valid: $('cValid').value || cfg.valid, season: $('cSeason').value.trim().slice(0, 12) || cfg.season };
+    $('cMsg').textContent = 'Guardando…';
+    try { cfg = (await CBAPI.call('config', { config: n })).config; fillCfg(); fillSale(); $('cMsg').textContent = 'Guardado. Aplica a las próximas ventas.'; }
+    catch (err) { $('cMsg').textContent = err.message; }
+  });
+
+  function renderAll() { renderCanjear(); renderCaja(); }
+
+  /* ---------- sesión y datos ---------- */
+  async function refresh(quiet) {
+    if (!quiet) setStatus('Actualizando…', false);
+    try {
+      const r = await CBAPI.call('list');
+      role = r.role; cfg = r.config;
+      cards.clear(); r.cards.forEach(put);
+      $('navCaja').hidden = role !== 'owner'; $('nav').classList.toggle('two', role !== 'owner');
+      $('out').hidden = false;
+      setStatus((CBAPI.who.get() || (role === 'owner' ? 'Dueño' : 'Equipo')) + ' · en línea', true);
+      fillCfg(); if (!$('sName').value) fillSale(); renderAll(); route(); openPending();
+      return true;
+    } catch (e) {
+      if (e.pin || !CBAPI.pin.get()) { logout(CBAPI.pin.get() ? e.message : ''); return false; }
+      setStatus('Sin conexión', false); toast(e.message);
+      if (!role) { $('login').hidden = false; $('loginMsg').textContent = e.message + ' Volvé a poner el PIN para reintentar.'; }
+      return false;
+    }
+  }
+  function logout(msg) {
+    CBAPI.pin.clear(); role = null; cards.clear(); selCode = null;
+    $('out').hidden = true; $('who').value = CBAPI.who.get(); $('loginMsg').textContent = msg || '';
+    setStatus('Sin entrar', false); route();
+  }
+  $('out').onclick = () => logout('');
+  $('loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const pin = $('pin').value.trim();
+    if (!pin) { $('loginMsg').textContent = 'Poné el PIN.'; return; }
+    $('loginBtn').disabled = true; $('loginMsg').textContent = '';
+    CBAPI.pin.set(pin); CBAPI.who.set($('who').value.trim().slice(0, 30));
+    if (await refresh()) $('pin').value = '';
+    $('loginBtn').disabled = false;
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && role) refresh(true); });
+
+  if (!CBAPI.ready) { setStatus('Sin planilla', false); $('loginMsg').textContent = 'Esta caja todavía no está conectada a la planilla.'; route(); }
+  else if (CBAPI.pin.get()) refresh();
+  else logout('');
+}
+</script>
+</body>
+</html>

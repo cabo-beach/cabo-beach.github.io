@@ -1,5 +1,7 @@
 /* Cabo Beach · dibujo compartido de la tarjeta (frente, sellos, QR) */
 window.CB = (function () {
+  /* Raíz del sitio (este archivo vive en shared/): así las imágenes cargan desde cualquier página */
+  const BASE = (() => { try { return new URL('../', document.currentScript.src).href; } catch (e) { return ''; } })();
   const SAGE = '#6f7c6c', SAGE_D = '#4f5a4d', CREAM = '#ebe1d1';
   const f = n => n.toFixed(1);
 
@@ -21,7 +23,7 @@ window.CB = (function () {
     return d;
   }
   function sun(color, cls) {
-    return `<img class="${cls || ''}" src="brand/sun.png" alt="">`;
+    return `<img class="${cls || ''}" src="${BASE}brand/sun.png" alt="">`;
     return `<svg class="${cls || ''}" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="${color}" stroke-linecap="round"><path d="${spiral(50, 50, 31, 3.3)}" stroke-width="5.5"/><path d="${rays(50, 50, 39, 46, 24)}" stroke-width="4.5"/></g></svg>`;
   }
   function wobble(seed, R) {
@@ -74,7 +76,7 @@ window.CB = (function () {
   function front(o) {
     o = o || {};
     const line = (o.name ? esc(o.name) + ' · ' : '') + 'Válido hasta ' + esc(fmtDate(o.valid));
-    return `<div class="cbf"><img src="brand/front.jpg" alt="Cabo Beach · Ticket de temporada licuados 2026" width="1154" height="433"><span class="cbf-v">${line}</span></div>`;
+    return `<div class="cbf"><img src="${BASE}brand/front.jpg" alt="Cabo Beach · Ticket de temporada licuados 2026" width="1154" height="433"><span class="cbf-v">${line}</span></div>`;
   }
 
   /* Dorso: los 10 círculos originales dibujados a mano. used = ya quemados */
@@ -83,7 +85,7 @@ window.CB = (function () {
     for (let i = 0; i < total; i++) {
       const on = i < used, k = i % 10;
       const when = on && log && log[i] ? new Date(log[i]).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) : '';
-      h += `<div class="st${on ? ' on' : ''}" aria-label="Licuado ${i + 1}: ${on ? 'canjeado' : 'disponible'}"><img src="brand/s${k}${on ? 'on' : ''}.png" alt="">${when ? `<span class="burn">${when}</span>` : ''}</div>`;
+      h += `<div class="st${on ? ' on' : ''}" aria-label="Licuado ${i + 1}: ${on ? 'canjeado' : 'disponible'}"><img src="${BASE}brand/s${k}${on ? 'on' : ''}.png" alt="">${when ? `<span class="burn">${when}</span>` : ''}</div>`;
     }
     return `<div class="stamps">${h}</div>`;
   }
