@@ -63,6 +63,8 @@ a.home:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 .cam .camMsg{margin:0;text-align:center;font-weight:800;font-size:18px;text-shadow:0 1px 3px rgba(0,0,0,.6);min-height:1.5em}
 .cam .row .btn{flex:1 1 120px}
 .cam .light{background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.5)}
+.cam .flip{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;min-height:44px;padding:8px 14px;border-radius:999px;font-size:15px;background:rgba(0,0,0,.45);color:#fff;border:1.5px solid rgba(255,255,255,.6);z-index:1}
+.cam video.mirror{transform:scaleX(-1)}
 body.camOn{overflow:hidden}
 .hint{font-size:14px;color:var(--soft);margin:8px 0 0}
 .list{display:grid;gap:8px;margin-top:10px}
@@ -163,6 +165,7 @@ nav a[aria-current=page]{color:var(--ink);background:light-dark(#e6ddcc,#323a30)
 <div class="cam" id="cam" hidden role="dialog" aria-modal="true" aria-label="Escanear QR del cliente">
   <video id="camVideo" playsinline muted autoplay></video>
   <div class="frame" id="camFrame" aria-hidden="true"></div>
+  <button type="button" class="btn flip" id="camFlip" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7h-3l-2-3H9L7 7H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1z"/><path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2M14 9v2h-2M10 17v-2h2"/></svg>Cambiar cámara</button>
   <div class="cambar">
     <p class="camMsg" id="camMsg" role="status">Apuntá al QR de la tarjeta</p>
     <div class="row">
@@ -332,7 +335,8 @@ nav a[aria-current=page]{color:var(--ink);background:light-dark(#e6ddcc,#323a30)
   document.addEventListener('click', e => { const b = e.target.closest('.item'); if (b) select(b.dataset.code); });
 
   /* ---------- escáner: cámara en vivo acá mismo (y foto como plan B) ---------- */
-  const cam = { stream: null, timer: 0, det: null, lastBad: '' };
+  // face: qué cámara usar. En la tablet de mostrador suele convenir la de adelante: se recuerda por equipo.
+  const cam = { stream: null, timer: 0, gen: 0, det: null, lastBad: '', face: (() => { try { return localStorage.getItem('cb_cam') || 'environment'; } catch (e) { return 'environment'; } })() };
   const qcv = document.createElement('canvas'), qcx = qcv.getContext('2d', { willReadFrequently: true });
   const camMsg = t => { $('camMsg').textContent = t; };
   async function openCode(code) {
@@ -357,25 +361,31 @@ nav a[aria-current=page]{color:var(--ink);background:light-dark(#e6ddcc,#323a30)
     cam.lastBad = ''; $('camFrame').classList.remove('hit');
     $('cam').hidden = false; document.body.classList.add('camOn');
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camMsg('Este navegador no deja usar la cámara acá. Tocá "Sacar foto".'); return; }
+    startStream();
+  }
+  async function startStream() {
     camMsg('Abriendo la cámara…');
     try {
-      cam.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+      cam.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: cam.face }, width: { ideal: 1280 }, height: { ideal: 720 } } });
     } catch (e) {
       camMsg(e && e.name === 'NotAllowedError' ? 'Falta permiso para la cámara: habilitalo en el navegador o tocá "Sacar foto".' : 'No pude abrir la cámara. Tocá "Sacar foto".');
       return;
     }
     if ($('cam').hidden) { stopStream(); return; }   // la cerraron mientras abría
     const v = $('camVideo'); v.srcObject = cam.stream;
+    const real = (cam.stream.getVideoTracks()[0].getSettings() || {}).facingMode || cam.face;
+    v.classList.toggle('mirror', real === 'user');   // la de adelante, como espejo (más natural para apuntar)
     try { await v.play(); } catch (e) { /* autoplay: igual sigue */ }
-    camMsg('Apuntá al QR de la tarjeta');
+    try { $('camFlip').hidden = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput').length < 2; } catch (e) { $('camFlip').hidden = true; }
+    camMsg(cam.face === 'user' ? 'Que el cliente muestre su QR a la cámara' : 'Apuntá al QR de la tarjeta');
     cam.det = null;
     if ('BarcodeDetector' in window) {
       try { if ((await BarcodeDetector.getSupportedFormats()).includes('qr_code')) cam.det = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { cam.det = null; }
     }
-    tick();
+    tick(cam.gen);
   }
-  async function tick() {
-    if (!cam.stream) return;
+  async function tick(gen) {
+    if (!cam.stream || gen !== cam.gen) return;   // un solo ciclo por cámara abierta
     const v = $('camVideo');
     if (v.readyState >= 2 && v.videoWidth) {
       let text = null;
@@ -389,18 +399,25 @@ nav a[aria-current=page]{color:var(--ink);background:light-dark(#e6ddcc,#323a30)
           if (r) text = r.data;
         }
       } catch (e) { cam.det = null; }
+      if (gen !== cam.gen) return;
       if (text && found(text)) return;
     }
-    if (cam.stream) cam.timer = setTimeout(tick, cam.det ? 120 : 40);
+    if (cam.stream) cam.timer = setTimeout(tick, cam.det ? 120 : 40, gen);
   }
   function stopStream() {
-    clearTimeout(cam.timer);
+    cam.gen = (cam.gen || 0) + 1; clearTimeout(cam.timer);
     if (cam.stream) cam.stream.getTracks().forEach(t => t.stop());
     cam.stream = null; $('camVideo').srcObject = null;
   }
   function closeCam() { stopStream(); $('cam').hidden = true; document.body.classList.remove('camOn'); }
   $('scanBtn').onclick = openCam;
   $('camClose').onclick = closeCam;
+  $('camFlip').onclick = () => {
+    stopStream();
+    cam.face = cam.face === 'user' ? 'environment' : 'user';
+    try { localStorage.setItem('cb_cam', cam.face); } catch (e) { /* sin almacenamiento */ }
+    startStream();
+  };
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('cam').hidden) closeCam(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && !$('cam').hidden) closeCam(); });
 
