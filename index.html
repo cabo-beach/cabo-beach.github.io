@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tu tarjeta Cabo Beach</title>
+<meta name="description" content="Ticket de temporada de licuados Cabo Beach. Mostrá el QR en la barra.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Cabo Beach">
+<meta property="og:title" content="Tu tarjeta Cabo Beach">
+<meta property="og:description" content="Ticket de temporada de licuados · Mostrá el QR en la barra">
+<meta property="og:url" content="https://cabo-beach.github.io/">
+<meta property="og:image" content="https://cabo-beach.github.io/thumb.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#687369">
+<link rel="icon" href="brand/sun.png">
+<link rel="apple-touch-icon" href="brand/sun.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Delius&family=Nunito:wght@400;700;800&display=swap">
+<link rel="stylesheet" href="shared/card.css">
+<style>
+/* VOICE: cálido, playero, simple: una tarjeta en la mano.
+   IDEA: el ticket de cartón de la temporada pasada, ahora en el celu.
+   PICTURE: el frente de la tarjeta arriba, grande; debajo los sellos y el QR.
+   COLOUR and TYPE: salvia, crema y un naranja atardecer para los sellos quemados; arte original del ticket recortado de la foto; Delius + Nunito.
+   LAYOUT: una columna de 460px; en pantallas anchas, tarjeta a la izquierda y QR a la derecha. */
+:root{color-scheme:light dark;--bg:light-dark(#efe8dc,#1b201a);--ink:light-dark(#2a3128,#ebe1d1);--soft:light-dark(#6b7468,#a9b2a5);--paper:light-dark(#fffdf8,#252b23);--line:light-dark(#ddd3c2,#3a4237);--sun:#c4552f}
+.stamps{padding:0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+main{max-width:980px;margin:0 auto;padding:clamp(16px,4vw,48px) max(4vw,14px) 40px;display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:820px){main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}}
+.back{background:#fff!important;color:#2a3128;border-color:#e4ddd0!important}.back .count b{color:#2a3128}.back .note,.back .count span{color:#6b7468}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,26px)}
+.left{display:grid;gap:22px}
+.count{display:flex;align-items:baseline;gap:10px;margin:0 0 14px}
+.count b{font:400 clamp(40px,11vw,56px)/1 Delius,system-ui,sans-serif;color:var(--ink)}
+.count span{font-size:17px;color:var(--soft)}
+.note{font-size:14px;color:var(--soft);margin:14px 0 0}
+.qrbox{display:grid;gap:12px;justify-items:center;text-align:center}
+.qrbox .qr{max-width:300px;border:1px solid var(--line)}
+.code{font:800 26px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em}
+h2{font:400 20px/1.2 Delius,system-ui,sans-serif;margin:0}
+.done{background:var(--sun);color:#fff;border-radius:12px;padding:10px 14px;font-weight:700;margin:0 0 14px}
+.empty{text-align:center;color:var(--soft)}
+</style>
+</head>
+<body>
+<main id="app"><p class="empty">Cargando tu tarjeta…</p></main>
+<script src="lib/qrcode.js"></script>
+<script src="shared/card.js"></script>
+<script>
+{
+  const app = document.getElementById('app');
+  const SAMPLE = { code: 'MUESTR', used: 3, total: 10, valid: '2027-03-31', name: '' };
+  function render() {
+    const parsed = CB.parseHash(location.hash);
+    const c = parsed || SAMPLE;
+    const left = Math.max(0, c.total - c.used);
+    const today = new Date(); const t = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const expired = c.valid && c.valid < t;
+    app.innerHTML = `
+      <div class="left">
+        ${CB.front({ name: c.name, valid: c.valid })}
+        <section class="panel back" aria-label="Licuados">
+          ${!parsed ? '<p class="done">Esto es una muestra. Abrí el link que te mandamos por WhatsApp para ver tu tarjeta.</p>' : ''}
+          ${expired ? '<p class="done">Esta tarjeta venció el ' + CB.esc(CB.fmtDate(c.valid)) + '.</p>' : left === 0 ? '<p class="done">¡Ya disfrutaste tus ' + c.total + ' licuados! Pedí una tarjeta nueva en la barra.</p>' : ''}
+          <p class="count"><b>${left}</b><span>de ${c.total} licuados te quedan</span></p>
+          ${CB.stamps(c.total, c.used)}
+          <img class="oferta" src="brand/oferta.png" alt="Pagá 10 licuados por solo $60.000 (ref. $80.000)">
+          <p class="note">Los círculos llenos son los licuados que ya tomaste. Cada vez que canjees uno te mandamos el link actualizado.</p>
+        </section>
+      </div>
+      <section class="panel qrbox" aria-label="Código para la barra">
+        <h2>Mostrá este código en la barra</h2>
+        ${CB.qr(CB.qrText(c.code))}
+        <div class="code">${CB.esc(c.code)}</div>
+        <p class="note">Guardá este link o agregalo a tu pantalla de inicio. Nadie más puede usar tus licuados: el conteo lo llevamos en la caja.</p>
+      </section>`;
+  }
+  render();
+  addEventListener('hashchange', render);
+}
+</script>
+</body>
+</html>
